@@ -6062,7 +6062,7 @@
     "post_close": "2026-11-27"
   },
   "logic_version": 1,
-  "updated_at": "2026-11-30T10:31:28+05:30",
+  "updated_at": "2026-11-30T11:30:50+05:30",
   "waiting": {
     "360ONE": {
       "added_at": "2026-09-27",
@@ -7345,6 +7345,24 @@
       "status": "tapped",
       "symbol": "CCAVENUE",
       "week": "2026-10-12"
+    },
+    "CDSL": {
+      "added_at": "2026-11-30",
+      "breakout_26w_session": {
+        "close": 1501.9000244140625,
+        "level": 1484.800048828125,
+        "session": "2026-11-30"
+      },
+      "breakout_bar": "2026-11-30T11:05+05:30",
+      "breakout_price": 1486.5,
+      "exchange_segment": "NSE_EQ",
+      "level_26w": 1484.800048828125,
+      "resolved_at": null,
+      "resolved_reason": null,
+      "security_id": "21174",
+      "status": "waiting",
+      "symbol": "CDSL",
+      "week": "2026-11-30"
     },
     "CENTUM": {
       "added_at": "2026-09-27",
@@ -21563,6 +21581,106 @@
       "session_index": 249,
       "zones": [],
       "zones_seen": 2
+    },
+    "CDSL": {
+      "as_of": "2026-11-27",
+      "as_of_close": 1453.0,
+      "as_of_high": 1479.0,
+      "as_of_low": 1435.0,
+      "atr": 40.68009651003167,
+      "breakout_26w_session": {
+        "close": 1501.9000244140625,
+        "level": 1484.800048828125,
+        "session": "2026-11-30"
+      },
+      "closed_events": [],
+      "post_close_done": null,
+      "prev_close": 1453.0,
+      "prev_highs": [
+        1479.9000244140625,
+        1467.800048828125,
+        1428.0,
+        1440.5999755859375,
+        1447.699951171875,
+        1426.5,
+        1453.5,
+        1479.0
+      ],
+      "prev_lows": [
+        1407.0999755859375,
+        1395.0,
+        1398.800048828125,
+        1417.199951171875,
+        1435.0
+      ],
+      "prev_volumes": [
+        887384.0,
+        2677103.0,
+        3359973.0,
+        1040765.0,
+        1384511.0,
+        788398.0,
+        1354523.0,
+        3723037.0,
+        4199335.0,
+        2925722.0,
+        1516983.0,
+        2498336.0,
+        2190825.0,
+        1110118.0,
+        1362792.0,
+        1241948.0,
+        1071661.0,
+        2041674.0,
+        3413886.0
+      ],
+      "refreshed_on": "2026-11-30",
+      "session_index": 248,
+      "zones": [
+        {
+          "atr_at_birth": 38.964499417875736,
+          "body_frac_at_birth": 0.7766992921273934,
+          "born_index": 232,
+          "born_session": "2026-11-03",
+          "bottom": 1240.800048828125,
+          "clv_at_birth": 0.8280162467006297,
+          "departed": true,
+          "entry": 1275.0136098952175,
+          "origin_index": 231,
+          "origin_session": "2026-11-02",
+          "range_atr_at_birth": 1.8504016903361065,
+          "rvol_at_birth": 3.1259039086625866,
+          "state": 0,
+          "stop": 1234.9553739154437,
+          "tap_bar_index": -1,
+          "tap_session": "",
+          "taps": 0,
+          "top": 1268.0,
+          "width": 27.199951171875
+        },
+        {
+          "atr_at_birth": 37.705401186371724,
+          "body_frac_at_birth": 0.5790295127314129,
+          "born_index": 237,
+          "born_session": "2026-11-11",
+          "bottom": 1326.699951171875,
+          "clv_at_birth": 0.749608859359389,
+          "departed": true,
+          "entry": 1356.786972213547,
+          "origin_index": 234,
+          "origin_session": "2026-11-05",
+          "range_atr_at_birth": 1.6947180616966513,
+          "rvol_at_birth": 2.8964249734390046,
+          "state": 0,
+          "stop": 1321.0441409939192,
+          "tap_bar_index": -1,
+          "tap_session": "",
+          "taps": 0,
+          "top": 1350.0,
+          "width": 23.300048828125
+        }
+      ],
+      "zones_seen": 5
     },
     "CENTUM": {
       "as_of": "2026-10-01",
