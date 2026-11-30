@@ -4634,6 +4634,13 @@
       "session": "2026-10-28",
       "tap_number": 0
     },
+    "SHREEPUSHK|2026-10-28|476.00|459.35|tap|tap1": {
+      "kind": "tap",
+      "price": 483.4,
+      "sent_at": "2026-11-30T14:15:31+05:30",
+      "session": "2026-11-30",
+      "tap_number": 1
+    },
     "SHRINGARMS|2026-10-12|222.40|217.50|ob": {
       "kind": "ob",
       "price": 265.3500061035156,
@@ -6062,7 +6069,7 @@
     "post_close": "2026-11-27"
   },
   "logic_version": 1,
-  "updated_at": "2026-11-30T13:15:41+05:30",
+  "updated_at": "2026-11-30T14:15:31+05:30",
   "waiting": {
     "360ONE": {
       "added_at": "2026-09-27",
@@ -11613,10 +11620,10 @@
       "breakout_price": 449.6000061035156,
       "exchange_segment": "NSE_EQ",
       "level_26w": null,
-      "resolved_at": null,
-      "resolved_reason": null,
+      "resolved_at": "2026-11-30",
+      "resolved_reason": "tap 1 on the precision OB",
       "security_id": "10588",
-      "status": "waiting",
+      "status": "tapped",
       "symbol": "SHREEPUSHK",
       "week": "2026-08-24"
     },
