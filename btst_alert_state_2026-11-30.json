@@ -1,0 +1,90 @@
+{
+  "date": "2026-11-30",
+  "scan_time": "15:15",
+  "generated_at_ist": "2026-11-30T15:15:33",
+  "too_late": false,
+  "too_early": false,
+  "top3_actionable": [
+    {
+      "symbol": "HINDOILEXP",
+      "badge": "\ud83d\udd2d Anticipate",
+      "tier": "PRE 8/8",
+      "arm": "ant_below",
+      "pre": 8,
+      "price": 233.52000427246094,
+      "qty": 428,
+      "invest": 99946.56182861328,
+      "day_ret": 5.189191113721137,
+      "rvol": 1.3113386249038004,
+      "close_pos": 0.9082917397209841,
+      "gap_pct": 2.2478944831962657,
+      "prime": "\u2b50 Prime #1"
+    },
+    {
+      "symbol": "RPEL",
+      "badge": "\ud83d\udd2d Anticipate",
+      "tier": "PRE 6/8",
+      "arm": "ant_below",
+      "pre": 6,
+      "price": 2003.0,
+      "qty": 49,
+      "invest": 98147.0,
+      "day_ret": 4.502533052988333,
+      "rvol": 1.6374469631033448,
+      "close_pos": 0.9254427179915404,
+      "gap_pct": 2.3355553476310775,
+      "prime": "\u2b50 Prime #1"
+    },
+    {
+      "symbol": "EIMCOELECO",
+      "badge": "\ud83d\udd2d Anticipate",
+      "tier": "PRE 6/8",
+      "arm": "ant_above",
+      "pre": 6,
+      "price": 2914.89990234375,
+      "qty": 34,
+      "invest": 99106.5966796875,
+      "day_ret": 10.100090740084976,
+      "rvol": 2.2894796637127928,
+      "close_pos": 0.9820165870942972,
+      "gap_pct": -6.383208114735401,
+      "prime": ""
+    }
+  ],
+  "next_anticipated": [
+    {
+      "symbol": "LUMAXTECH",
+      "close": 2521.89990234375,
+      "level": 2503.0,
+      "which": "C+D",
+      "gap_pct": -0.7550899857670795,
+      "side": "above",
+      "pre": 7,
+      "ret_12m": 81.04091186961593,
+      "dist_200dma": 41.858687022560105,
+      "day_ret": 7.096137678389414,
+      "prev_close": 2327.800048828125,
+      "high": 2528.0,
+      "close_pos": 0.969529981737013,
+      "rvol": 0.9317457367703815,
+      "vol_today": 174582.0,
+      "vma50": 187370.86,
+      "vma_bars": 50,
+      "atr_pct": 4.496609596565045,
+      "turnover_cr": 45.0282632876831,
+      "partial_frac": 1.0,
+      "base_from_high": -6.999598528640627,
+      "ret_3m_prior": 20.74903983134313,
+      "ok": true,
+      "mcap_cr": 15901.31,
+      "rank": 1
+    }
+  ],
+  "excluded_locked": [
+    [
+      "IGIL",
+      "Locked at Upper Circuit +10%"
+    ]
+  ],
+  "enterable": true
+}
