@@ -1,16 +1,26 @@
 {
-  "date": "2026-11-30",
-  "scan_time": "15:25",
-  "generated_at_ist": "2026-11-30T15:25:30",
+  "date": "2026-12-01",
+  "scan_time": "04:23",
+  "generated_at_ist": "2026-12-01T04:23:15",
   "too_late": false,
-  "too_early": false,
-  "top3_actionable": [],
-  "next_anticipated": [],
-  "excluded_locked": [
-    [
-      "IGIL",
-      "Locked at Upper Circuit +10%"
-    ]
+  "too_early": true,
+  "top3_actionable": [
+    {
+      "symbol": "PHOENIXLTD",
+      "badge": "\ud83d\udfe2 Confirmed",
+      "tier": "B",
+      "arm": "fresh_B",
+      "pre": 4,
+      "price": 2331.6,
+      "qty": 42,
+      "invest": 97927.2,
+      "day_ret": 3.792739554847624,
+      "rvol": 3.1699007466711664,
+      "close_pos": 1.0,
+      "prime": ""
+    }
   ],
+  "next_anticipated": [],
+  "excluded_locked": [],
   "enterable": true
 }
