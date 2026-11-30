@@ -777,6 +777,13 @@
       "session": "2026-07-23",
       "tap_number": null
     },
+    "BAJAJHLDNG|2026-11-26|11650.00|11339.00|ob": {
+      "kind": "ob",
+      "price": 11933.0,
+      "sent_at": "2026-11-30T09:31:23+05:30",
+      "session": "2026-11-26",
+      "tap_number": 0
+    },
     "BALRAMCHIN|2026-03-04|465.0|458.20001220703125|ob": {
       "kind": "ob",
       "price": null,
@@ -6055,7 +6062,7 @@
     "post_close": "2026-11-27"
   },
   "logic_version": 1,
-  "updated_at": "2026-11-30T09:30:51+05:30",
+  "updated_at": "2026-11-30T09:31:23+05:30",
   "waiting": {
     "360ONE": {
       "added_at": "2026-09-27",
@@ -7008,6 +7015,24 @@
       "status": "tapped",
       "symbol": "BAJAJ-AUTO",
       "week": "2026-08-24"
+    },
+    "BAJAJHLDNG": {
+      "added_at": "2026-11-30",
+      "breakout_26w_session": {
+        "close": 11669.0,
+        "level": 11644.0,
+        "session": "2026-11-20"
+      },
+      "breakout_bar": "2026-11-30T09:15+05:30",
+      "breakout_price": 12081.0,
+      "exchange_segment": "NSE_EQ",
+      "level_26w": 12012.0,
+      "resolved_at": null,
+      "resolved_reason": null,
+      "security_id": "305",
+      "status": "waiting",
+      "symbol": "BAJAJHLDNG",
+      "week": "2026-11-30"
     },
     "BALAMINES": {
       "added_at": "2026-09-27",
@@ -8186,6 +8211,24 @@
       "status": "invalid",
       "symbol": "FMGOETZE",
       "week": "2026-08-24"
+    },
+    "FORCEMOT": {
+      "added_at": "2026-11-30",
+      "breakout_26w_session": {
+        "close": 21130.0,
+        "level": 20782.0,
+        "session": "2026-11-30"
+      },
+      "breakout_bar": "2026-11-30T09:20+05:30",
+      "breakout_price": 20930.0,
+      "exchange_segment": "NSE_EQ",
+      "level_26w": 20782.0,
+      "resolved_at": null,
+      "resolved_reason": null,
+      "security_id": "11573",
+      "status": "waiting",
+      "symbol": "FORCEMOT",
+      "week": "2026-11-30"
     },
     "FOSECOIND": {
       "added_at": "2026-09-27",
@@ -9510,6 +9553,24 @@
       "status": "tapped",
       "symbol": "LTFOODS",
       "week": "2026-08-24"
+    },
+    "LTTS": {
+      "added_at": "2026-11-30",
+      "breakout_26w_session": {
+        "close": 3996.300048828125,
+        "level": 3847.89990234375,
+        "session": "2026-10-21"
+      },
+      "breakout_bar": "2026-11-30T09:20+05:30",
+      "breakout_price": 4358.7001953125,
+      "exchange_segment": "NSE_EQ",
+      "level_26w": 4347.39990234375,
+      "resolved_at": null,
+      "resolved_reason": null,
+      "security_id": "18564",
+      "status": "waiting",
+      "symbol": "LTTS",
+      "week": "2026-11-30"
     },
     "LUMAXIND": {
       "added_at": "2026-09-27",
@@ -19146,6 +19207,112 @@
       ],
       "zones_seen": 4
     },
+    "BAJAJHLDNG": {
+      "as_of": "2026-11-27",
+      "as_of_close": 11703.0,
+      "as_of_high": 11920.0,
+      "as_of_low": 11621.0,
+      "atr": 345.5030777120251,
+      "breakout_26w_session": {
+        "close": 11669.0,
+        "level": 11644.0,
+        "session": "2026-11-20"
+      },
+      "closed_events": [
+        {
+          "atr": 348.0802375360271,
+          "born_session": "2026-11-26",
+          "bottom": 11339.0,
+          "confirmed": true,
+          "detail": {
+            "entry": 11712.654442756484,
+            "origin_offset": 1,
+            "origin_session": "2026-11-25",
+            "stop": 11286.787964369596,
+            "width": 311.0
+          },
+          "entry": 11712.654442756484,
+          "high": 12012.0,
+          "kind": "ob",
+          "low": 11370.0,
+          "origin_session": "2026-11-25",
+          "price": 11933.0,
+          "reason": "",
+          "rvol": 2.0397120190764437,
+          "session": "2026-11-26",
+          "signature": "2026-11-26|11650.00|11339.00",
+          "stop": 11286.787964369596,
+          "tap_number": 0,
+          "top": 11650.0
+        }
+      ],
+      "post_close_done": null,
+      "prev_close": 11703.0,
+      "prev_highs": [
+        11415.0,
+        11387.0,
+        11400.0,
+        11733.0,
+        11769.0,
+        11851.0,
+        12012.0,
+        11920.0
+      ],
+      "prev_lows": [
+        11195.0,
+        11500.0,
+        11339.0,
+        11370.0,
+        11621.0
+      ],
+      "prev_volumes": [
+        21499.0,
+        22214.0,
+        73167.0,
+        35062.0,
+        31851.0,
+        33975.0,
+        31726.0,
+        35547.0,
+        16441.0,
+        15224.0,
+        18274.0,
+        20282.0,
+        16129.0,
+        38244.0,
+        58715.0,
+        27793.0,
+        41890.0,
+        71168.0,
+        29875.0
+      ],
+      "refreshed_on": "2026-11-30",
+      "session_index": 248,
+      "zones": [
+        {
+          "atr_at_birth": 348.0802375360271,
+          "body_frac_at_birth": 0.8769470404984424,
+          "born_index": 247,
+          "born_session": "2026-11-26",
+          "bottom": 11339.0,
+          "clv_at_birth": 0.8769470404984424,
+          "departed": true,
+          "entry": 11712.654442756484,
+          "origin_index": 246,
+          "origin_session": "2026-11-25",
+          "range_atr_at_birth": 1.8444023267294845,
+          "rvol_at_birth": 2.0397120190764437,
+          "state": 0,
+          "stop": 11286.787964369596,
+          "tap_bar_index": -1,
+          "tap_session": "",
+          "taps": 0,
+          "top": 11650.0,
+          "width": 311.0
+        }
+      ],
+      "zones_seen": 3
+    },
     "BALAMINES": {
       "as_of": "2026-09-25",
       "as_of_close": 2189.60009765625,
@@ -26994,6 +27161,85 @@
       "session_index": 248,
       "zones": [],
       "zones_seen": 5
+    },
+    "FORCEMOT": {
+      "as_of": "2026-11-27",
+      "as_of_close": 20179.0,
+      "as_of_high": 20725.0,
+      "as_of_low": 20075.0,
+      "atr": 640.4590018721457,
+      "breakout_26w_session": {
+        "close": 21130.0,
+        "level": 20782.0,
+        "session": "2026-11-30"
+      },
+      "closed_events": [],
+      "post_close_done": null,
+      "prev_close": 20179.0,
+      "prev_highs": [
+        20239.0,
+        20116.0,
+        20497.0,
+        20540.0,
+        20483.0,
+        20685.0,
+        20782.0,
+        20725.0
+      ],
+      "prev_lows": [
+        20164.0,
+        19860.0,
+        19972.0,
+        20310.0,
+        20075.0
+      ],
+      "prev_volumes": [
+        113094.0,
+        80745.0,
+        64404.0,
+        143149.0,
+        98932.0,
+        148356.0,
+        53216.0,
+        206201.0,
+        120130.0,
+        50097.0,
+        54990.0,
+        87570.0,
+        59004.0,
+        109659.0,
+        58440.0,
+        60525.0,
+        97032.0,
+        50391.0,
+        52733.0
+      ],
+      "refreshed_on": "2026-11-30",
+      "session_index": 248,
+      "zones": [
+        {
+          "atr_at_birth": 657.1698042567745,
+          "body_frac_at_birth": 0.8206839032527106,
+          "born_index": 237,
+          "born_session": "2026-11-11",
+          "bottom": 18750.0,
+          "clv_at_birth": 0.8273561301084237,
+          "departed": true,
+          "entry": 19098.6,
+          "origin_index": 236,
+          "origin_session": "2026-11-09",
+          "range_atr_at_birth": 1.8244904014663423,
+          "rvol_at_birth": 2.4061172492215457,
+          "state": 0,
+          "stop": 18651.424529361484,
+          "tap_bar_index": -1,
+          "tap_session": "",
+          "taps": 0,
+          "top": 18999.0,
+          "width": 249.0
+        }
+      ],
+      "zones_seen": 6
     },
     "FOSECOIND": {
       "as_of": "2026-09-25",
@@ -35087,6 +35333,85 @@
           "taps": 0,
           "top": 378.20001220703125,
           "width": 10.20001220703125
+        }
+      ],
+      "zones_seen": 1
+    },
+    "LTTS": {
+      "as_of": "2026-11-27",
+      "as_of_close": 4227.2001953125,
+      "as_of_high": 4289.0,
+      "as_of_low": 4203.0,
+      "atr": 126.90241677987369,
+      "breakout_26w_session": {
+        "close": 3996.300048828125,
+        "level": 3847.89990234375,
+        "session": "2026-10-21"
+      },
+      "closed_events": [],
+      "post_close_done": null,
+      "prev_close": 4227.2001953125,
+      "prev_highs": [
+        4249.2998046875,
+        4186.2001953125,
+        4095.699951171875,
+        4180.60009765625,
+        4238.39990234375,
+        4299.0,
+        4298.0,
+        4289.0
+      ],
+      "prev_lows": [
+        4048.89990234375,
+        4092.5,
+        4150.0,
+        4178.0,
+        4203.0
+      ],
+      "prev_volumes": [
+        260492.0,
+        186462.0,
+        135060.0,
+        137012.0,
+        123722.0,
+        158036.0,
+        87531.0,
+        72470.0,
+        110242.0,
+        80413.0,
+        62820.0,
+        56764.0,
+        77624.0,
+        85375.0,
+        151809.0,
+        179245.0,
+        105715.0,
+        113651.0,
+        48140.0
+      ],
+      "refreshed_on": "2026-11-30",
+      "session_index": 248,
+      "zones": [
+        {
+          "atr_at_birth": 112.77197818231926,
+          "body_frac_at_birth": 0.8547405374461207,
+          "born_index": 219,
+          "born_session": "2026-10-14",
+          "bottom": 3168.800048828125,
+          "clv_at_birth": 0.9284478549299569,
+          "departed": true,
+          "entry": 3272.2989560728174,
+          "origin_index": 215,
+          "origin_session": "2026-10-08",
+          "range_atr_at_birth": 2.0572486511225683,
+          "rvol_at_birth": 2.716843176309521,
+          "state": 0,
+          "stop": 3151.8842521007773,
+          "tap_bar_index": -1,
+          "tap_session": "",
+          "taps": 0,
+          "top": 3252.0,
+          "width": 83.199951171875
         }
       ],
       "zones_seen": 1
