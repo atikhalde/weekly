@@ -6062,7 +6062,7 @@
     "post_close": "2026-11-27"
   },
   "logic_version": 1,
-  "updated_at": "2026-11-30T09:31:23+05:30",
+  "updated_at": "2026-11-30T10:15:33+05:30",
   "waiting": {
     "360ONE": {
       "added_at": "2026-09-27",
@@ -8753,6 +8753,24 @@
       "status": "tapped",
       "symbol": "IFCI",
       "week": "2026-08-31"
+    },
+    "IGIL": {
+      "added_at": "2026-11-30",
+      "breakout_26w_session": {
+        "close": 392.54998779296875,
+        "level": 388.5,
+        "session": "2026-10-27"
+      },
+      "breakout_bar": "2026-11-30T09:50+05:30",
+      "breakout_price": 458.04998779296875,
+      "exchange_segment": "NSE_EQ",
+      "level_26w": 453.6499938964844,
+      "resolved_at": null,
+      "resolved_reason": null,
+      "security_id": "28378",
+      "status": "waiting",
+      "symbol": "IGIL",
+      "week": "2026-11-30"
     },
     "IGPL": {
       "added_at": "2026-09-27",
@@ -30399,6 +30417,106 @@
         }
       ],
       "zones_seen": 8
+    },
+    "IGIL": {
+      "as_of": "2026-11-27",
+      "as_of_close": 429.6499938964844,
+      "as_of_high": 451.25,
+      "as_of_low": 426.45001220703125,
+      "atr": 18.594964354665883,
+      "breakout_26w_session": {
+        "close": 392.54998779296875,
+        "level": 388.5,
+        "session": "2026-10-27"
+      },
+      "closed_events": [],
+      "post_close_done": null,
+      "prev_close": 429.6499938964844,
+      "prev_highs": [
+        453.0,
+        452.8500061035156,
+        444.79998779296875,
+        436.75,
+        432.8500061035156,
+        448.0,
+        436.6000061035156,
+        451.25
+      ],
+      "prev_lows": [
+        418.0,
+        422.1000061035156,
+        425.5,
+        413.25,
+        426.45001220703125
+      ],
+      "prev_volumes": [
+        2368729.0,
+        809699.0,
+        708744.0,
+        1107263.0,
+        1114911.0,
+        1024398.0,
+        2127894.0,
+        2357364.0,
+        1151028.0,
+        1376845.0,
+        691499.0,
+        1209763.0,
+        559928.0,
+        432684.0,
+        1090794.0,
+        473178.0,
+        964527.0,
+        789528.0,
+        2431020.0
+      ],
+      "refreshed_on": "2026-11-30",
+      "session_index": 248,
+      "zones": [
+        {
+          "atr_at_birth": 10.694284232106261,
+          "body_frac_at_birth": 0.8061231321613134,
+          "born_index": 44,
+          "born_session": "2026-01-28",
+          "bottom": 287.0,
+          "clv_at_birth": 0.9872449019311704,
+          "departed": true,
+          "entry": 297.9249711617791,
+          "origin_index": 43,
+          "origin_session": "2026-01-27",
+          "range_atr_at_birth": 1.8327552997584171,
+          "rvol_at_birth": 11.15436024132612,
+          "state": 2,
+          "stop": 285.39585736518404,
+          "tap_bar_index": 76,
+          "tap_session": "2026-03-16",
+          "taps": 1,
+          "top": 296.0,
+          "width": 9.0
+        },
+        {
+          "atr_at_birth": 11.399777875914777,
+          "body_frac_at_birth": 0.7282057542067307,
+          "born_index": 224,
+          "born_session": "2026-10-22",
+          "bottom": 316.6499938964844,
+          "clv_at_birth": 1.0,
+          "departed": true,
+          "entry": 329.05196001766467,
+          "origin_index": 223,
+          "origin_session": "2026-10-21",
+          "range_atr_at_birth": 1.7105596453067047,
+          "rvol_at_birth": 8.973810267868105,
+          "state": 0,
+          "stop": 314.94002721509713,
+          "tap_bar_index": -1,
+          "tap_session": "",
+          "taps": 0,
+          "top": 327.0,
+          "width": 10.350006103515625
+        }
+      ],
+      "zones_seen": 4
     },
     "IGPL": {
       "as_of": "2026-10-21",
