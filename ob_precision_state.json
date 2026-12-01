@@ -6125,7 +6125,7 @@
     "post_close": "2026-11-30"
   },
   "logic_version": 1,
-  "updated_at": "2026-12-01T10:30:46+05:30",
+  "updated_at": "2026-12-01T11:31:31+05:30",
   "waiting": {
     "360ONE": {
       "added_at": "2026-09-27",
@@ -9549,6 +9549,24 @@
       "symbol": "KRISHANA",
       "week": "2026-10-12"
     },
+    "KRISHNADEF": {
+      "added_at": "2026-12-01",
+      "breakout_26w_session": {
+        "close": 1320.0,
+        "level": 1313.0,
+        "session": "2026-06-18"
+      },
+      "breakout_bar": "2026-12-01T11:20+05:30",
+      "breakout_price": 1413.5999755859375,
+      "exchange_segment": "NSE_EQ",
+      "level_26w": 1400.0,
+      "resolved_at": null,
+      "resolved_reason": null,
+      "security_id": "761192",
+      "status": "waiting",
+      "symbol": "KRISHNADEF",
+      "week": "2026-11-30"
+    },
     "KROSS": {
       "added_at": "2026-09-27",
       "breakout_26w_session": {
@@ -10032,6 +10050,24 @@
       "status": "tapped",
       "symbol": "MENONBE",
       "week": "2026-08-17"
+    },
+    "METROPOLIS": {
+      "added_at": "2026-12-01",
+      "breakout_26w_session": {
+        "close": 612.4000244140625,
+        "level": 611.9000244140625,
+        "session": "2026-12-01"
+      },
+      "breakout_bar": "2026-12-01T11:15+05:30",
+      "breakout_price": 612.1500244140625,
+      "exchange_segment": "NSE_EQ",
+      "level_26w": 611.9000244140625,
+      "resolved_at": "2026-12-01",
+      "resolved_reason": "all 1 order block(s) invalidated/exhausted",
+      "security_id": "9581",
+      "status": "invalid",
+      "symbol": "METROPOLIS",
+      "week": "2026-11-30"
     },
     "MIDHANI": {
       "added_at": "2026-09-27",
@@ -35021,6 +35057,85 @@
       ],
       "zones_seen": 5
     },
+    "KRISHNADEF": {
+      "as_of": "2026-11-30",
+      "as_of_close": 1325.5999755859375,
+      "as_of_high": 1348.0,
+      "as_of_low": 1295.4000244140625,
+      "atr": 66.65044836019233,
+      "breakout_26w_session": {
+        "close": 1320.0,
+        "level": 1313.0,
+        "session": "2026-06-18"
+      },
+      "closed_events": [],
+      "post_close_done": null,
+      "prev_close": 1325.5999755859375,
+      "prev_highs": [
+        1316.800048828125,
+        1304.0,
+        1282.0,
+        1233.800048828125,
+        1215.199951171875,
+        1210.0,
+        1290.0,
+        1348.0
+      ],
+      "prev_lows": [
+        1201.5,
+        1161.5,
+        1158.800048828125,
+        1204.800048828125,
+        1295.4000244140625
+      ],
+      "prev_volumes": [
+        164844.0,
+        244723.0,
+        111283.0,
+        172554.0,
+        87061.0,
+        50008.0,
+        105014.0,
+        113720.0,
+        190123.0,
+        106474.0,
+        153129.0,
+        62379.0,
+        48133.0,
+        112420.0,
+        44420.0,
+        71582.0,
+        48253.0,
+        144836.0,
+        139031.0
+      ],
+      "refreshed_on": "2026-12-01",
+      "session_index": 248,
+      "zones": [
+        {
+          "atr_at_birth": 54.144045076969505,
+          "body_frac_at_birth": 0.9320287776657857,
+          "born_index": 211,
+          "born_session": "2026-10-05",
+          "bottom": 991.4000244140625,
+          "clv_at_birth": 1.0,
+          "departed": true,
+          "entry": 1035.7459281138545,
+          "origin_index": 210,
+          "origin_session": "2026-10-01",
+          "range_atr_at_birth": 3.586728917851677,
+          "rvol_at_birth": 9.880029538168875,
+          "state": 0,
+          "stop": 983.2784176525171,
+          "tap_bar_index": -1,
+          "tap_session": "",
+          "taps": 0,
+          "top": 1026.0,
+          "width": 34.5999755859375
+        }
+      ],
+      "zones_seen": 2
+    },
     "KROSS": {
       "as_of": "2026-09-25",
       "as_of_close": 267.8699951171875,
@@ -38099,6 +38214,63 @@
         }
       ],
       "zones_seen": 6
+    },
+    "METROPOLIS": {
+      "as_of": "2026-11-30",
+      "as_of_close": 590.75,
+      "as_of_high": 597.6500244140625,
+      "as_of_low": 578.25,
+      "atr": 19.55666998650602,
+      "breakout_26w_session": {
+        "close": 612.4000244140625,
+        "level": 611.9000244140625,
+        "session": "2026-12-01"
+      },
+      "closed_events": [],
+      "post_close_done": null,
+      "prev_close": 590.75,
+      "prev_highs": [
+        576.7999877929688,
+        574.9500122070312,
+        574.5999755859375,
+        572.25,
+        584.9500122070312,
+        611.9000244140625,
+        589.0999755859375,
+        597.6500244140625
+      ],
+      "prev_lows": [
+        561.5,
+        563.0499877929688,
+        564.5,
+        577.5,
+        578.25
+      ],
+      "prev_volumes": [
+        162721.0,
+        265732.0,
+        1082064.0,
+        267406.0,
+        201207.0,
+        156433.0,
+        116177.0,
+        287420.0,
+        196267.0,
+        278049.0,
+        83735.0,
+        168192.0,
+        179988.0,
+        285857.0,
+        230614.0,
+        205325.0,
+        1104165.0,
+        133165.0,
+        517482.0
+      ],
+      "refreshed_on": "2026-12-01",
+      "session_index": 248,
+      "zones": [],
+      "zones_seen": 1
     },
     "MIDHANI": {
       "as_of": "2026-09-28",
