@@ -6027,6 +6027,13 @@
       "session": "2026-11-25",
       "tap_number": 1
     },
+    "WOCKPHARMA|2026-11-26|2164.00|2066.00|ob": {
+      "kind": "ob",
+      "price": 2233.699951171875,
+      "sent_at": "2026-12-01T10:00:42+05:30",
+      "session": "2026-11-26",
+      "tap_number": 0
+    },
     "YASHO|2026-05-11|1555.699951171875|1545.0|ob": {
       "kind": "ob",
       "price": null,
@@ -6118,7 +6125,7 @@
     "post_close": "2026-11-30"
   },
   "logic_version": 1,
-  "updated_at": "2026-12-01T09:30:49+05:30",
+  "updated_at": "2026-12-01T10:00:42+05:30",
   "waiting": {
     "360ONE": {
       "added_at": "2026-09-27",
@@ -13085,6 +13092,24 @@
       "status": "tapped",
       "symbol": "WINDMACHIN",
       "week": "2026-11-23"
+    },
+    "WOCKPHARMA": {
+      "added_at": "2026-12-01",
+      "breakout_26w_session": {
+        "close": 2437.89990234375,
+        "level": 2422.300048828125,
+        "session": "2026-12-01"
+      },
+      "breakout_bar": "2026-12-01T09:35+05:30",
+      "breakout_price": 2436.0,
+      "exchange_segment": "NSE_EQ",
+      "level_26w": 2422.300048828125,
+      "resolved_at": null,
+      "resolved_reason": null,
+      "security_id": "7506",
+      "status": "waiting",
+      "symbol": "WOCKPHARMA",
+      "week": "2026-11-30"
     },
     "WSTCSTPAPR": {
       "added_at": "2026-09-27",
@@ -57410,6 +57435,154 @@
         }
       ],
       "zones_seen": 5
+    },
+    "WOCKPHARMA": {
+      "as_of": "2026-11-30",
+      "as_of_close": 2304.10009765625,
+      "as_of_high": 2314.5,
+      "as_of_low": 2232.39990234375,
+      "atr": 90.50478434894974,
+      "breakout_26w_session": {
+        "close": 2437.89990234375,
+        "level": 2422.300048828125,
+        "session": "2026-12-01"
+      },
+      "closed_events": [
+        {
+          "atr": 92.66293707222869,
+          "born_session": "2026-11-26",
+          "bottom": 2066.0,
+          "confirmed": true,
+          "detail": {
+            "entry": 2180.6793286730012,
+            "origin_offset": 1,
+            "origin_session": "2026-11-25",
+            "stop": 2052.100559439166,
+            "width": 98.0
+          },
+          "entry": 2180.6793286730012,
+          "high": 2246.10009765625,
+          "kind": "ob",
+          "low": 2051.0,
+          "origin_session": "2026-11-25",
+          "price": 2233.699951171875,
+          "reason": "",
+          "rvol": 2.1788130820294214,
+          "session": "2026-11-26",
+          "signature": "2026-11-26|2164.00|2066.00",
+          "stop": 2052.100559439166,
+          "tap_number": 0,
+          "top": 2164.0
+        }
+      ],
+      "post_close_done": null,
+      "prev_close": 2304.10009765625,
+      "prev_highs": [
+        2065.0,
+        2197.0,
+        2214.5,
+        2185.5,
+        2187.0,
+        2246.10009765625,
+        2278.39990234375,
+        2314.5
+      ],
+      "prev_lows": [
+        2131.0,
+        2066.0,
+        2051.0,
+        2206.89990234375,
+        2232.39990234375
+      ],
+      "prev_volumes": [
+        606593.0,
+        1162206.0,
+        448860.0,
+        1639867.0,
+        668273.0,
+        896543.0,
+        436260.0,
+        342889.0,
+        392517.0,
+        561715.0,
+        319693.0,
+        726108.0,
+        2447693.0,
+        925190.0,
+        518670.0,
+        859457.0,
+        1766207.0,
+        845303.0,
+        862569.0
+      ],
+      "refreshed_on": "2026-12-01",
+      "session_index": 248,
+      "zones": [
+        {
+          "atr_at_birth": 75.22434880718093,
+          "body_frac_at_birth": 0.6937103751408343,
+          "born_index": 107,
+          "born_session": "2026-05-06",
+          "bottom": 1382.0,
+          "clv_at_birth": 0.721513360132419,
+          "departed": true,
+          "entry": 1405.1,
+          "origin_index": 104,
+          "origin_session": "2026-04-30",
+          "range_atr_at_birth": 2.9166091550548394,
+          "rvol_at_birth": 9.109938980762617,
+          "state": 0,
+          "stop": 1370.7163476789228,
+          "tap_bar_index": -1,
+          "tap_session": "",
+          "taps": 0,
+          "top": 1398.5,
+          "width": 16.5
+        },
+        {
+          "atr_at_birth": 85.23644909484915,
+          "body_frac_at_birth": 0.7876711387952426,
+          "born_index": 242,
+          "born_session": "2026-11-19",
+          "bottom": 2005.0,
+          "clv_at_birth": 0.9510763267829042,
+          "departed": true,
+          "entry": 2023.620068359375,
+          "origin_index": 241,
+          "origin_session": "2026-11-18",
+          "range_atr_at_birth": 2.398035424805307,
+          "rvol_at_birth": 3.3071216474882243,
+          "state": 0,
+          "stop": 1992.2145326357727,
+          "tap_bar_index": -1,
+          "tap_session": "",
+          "taps": 0,
+          "top": 2018.300048828125,
+          "width": 13.300048828125
+        },
+        {
+          "atr_at_birth": 92.66293707222869,
+          "body_frac_at_birth": 0.7913881345963736,
+          "born_index": 246,
+          "born_session": "2026-11-26",
+          "bottom": 2066.0,
+          "clv_at_birth": 0.9364421308172638,
+          "departed": true,
+          "entry": 2180.6793286730012,
+          "origin_index": 245,
+          "origin_session": "2026-11-25",
+          "range_atr_at_birth": 2.1054814774991844,
+          "rvol_at_birth": 2.1788130820294214,
+          "state": 0,
+          "stop": 2052.100559439166,
+          "tap_bar_index": -1,
+          "tap_session": "",
+          "taps": 0,
+          "top": 2164.0,
+          "width": 98.0
+        }
+      ],
+      "zones_seen": 7
     },
     "WSTCSTPAPR": {
       "as_of": "2026-09-25",
