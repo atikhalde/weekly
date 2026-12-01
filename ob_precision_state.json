@@ -4305,6 +4305,13 @@
       "session": "2026-10-16",
       "tap_number": 1
     },
+    "RUBICON|2026-11-26|1731.40|1660.00|ob": {
+      "kind": "ob",
+      "price": 1851.699951171875,
+      "sent_at": "2026-12-01T15:30:50+05:30",
+      "session": "2026-11-26",
+      "tap_number": 0
+    },
     "RUBYMILLS|2026-04-10|221.89999389648438|215.0|ob": {
       "kind": "ob",
       "price": null,
@@ -6125,7 +6132,7 @@
     "post_close": "2026-11-30"
   },
   "logic_version": 1,
-  "updated_at": "2026-12-01T12:31:30+05:30",
+  "updated_at": "2026-12-01T15:30:50+05:30",
   "waiting": {
     "360ONE": {
       "added_at": "2026-09-27",
@@ -11366,6 +11373,24 @@
       "status": "tapped",
       "symbol": "RRKABEL",
       "week": "2026-08-17"
+    },
+    "RUBICON": {
+      "added_at": "2026-12-01",
+      "breakout_26w_session": {
+        "close": 1416.5999755859375,
+        "level": 1400.0,
+        "session": "2026-06-25"
+      },
+      "breakout_bar": "2026-12-01T15:10+05:30",
+      "breakout_price": 1957.9000244140625,
+      "exchange_segment": "NSE_EQ",
+      "level_26w": 1899.0,
+      "resolved_at": null,
+      "resolved_reason": null,
+      "security_id": "759316",
+      "status": "waiting",
+      "symbol": "RUBICON",
+      "week": "2026-11-30"
     },
     "RUBYMILLS": {
       "added_at": "2026-09-27",
@@ -46653,6 +46678,175 @@
         }
       ],
       "zones_seen": 6
+    },
+    "RUBICON": {
+      "as_of": "2026-11-30",
+      "as_of_close": 1866.699951171875,
+      "as_of_high": 1934.9000244140625,
+      "as_of_low": 1860.0,
+      "atr": 76.63635034404157,
+      "breakout_26w_session": {
+        "close": 1416.5999755859375,
+        "level": 1400.0,
+        "session": "2026-06-25"
+      },
+      "closed_events": [
+        {
+          "atr": 78.26759580396242,
+          "born_session": "2026-11-26",
+          "bottom": 1660.0,
+          "confirmed": true,
+          "detail": {
+            "entry": 1745.4881916587758,
+            "origin_offset": 2,
+            "origin_session": "2026-11-23",
+            "stop": 1648.2598606294057,
+            "width": 71.4000244140625
+          },
+          "entry": 1745.4881916587758,
+          "high": 1858.9000244140625,
+          "kind": "ob",
+          "low": 1697.5999755859375,
+          "origin_session": "2026-11-23",
+          "price": 1851.699951171875,
+          "reason": "",
+          "rvol": 2.3427242475930687,
+          "session": "2026-11-26",
+          "signature": "2026-11-26|1731.40|1660.00",
+          "stop": 1648.2598606294057,
+          "tap_number": 0,
+          "top": 1731.4000244140625
+        }
+      ],
+      "post_close_done": null,
+      "prev_close": 1866.699951171875,
+      "prev_highs": [
+        1697.0,
+        1745.0999755859375,
+        1755.0,
+        1775.0,
+        1723.0,
+        1858.9000244140625,
+        1879.300048828125,
+        1934.9000244140625
+      ],
+      "prev_lows": [
+        1660.0,
+        1655.0,
+        1697.5999755859375,
+        1822.0,
+        1860.0
+      ],
+      "prev_volumes": [
+        371635.0,
+        194738.0,
+        81936.0,
+        250931.0,
+        688952.0,
+        254141.0,
+        156290.0,
+        69254.0,
+        85843.0,
+        121806.0,
+        80207.0,
+        61538.0,
+        152518.0,
+        241875.0,
+        266352.0,
+        168080.0,
+        489363.0,
+        232856.0,
+        334025.0
+      ],
+      "refreshed_on": "2026-12-01",
+      "session_index": 248,
+      "zones": [
+        {
+          "atr_at_birth": 28.829563752485196,
+          "body_frac_at_birth": 0.6427397343055989,
+          "born_index": 48,
+          "born_session": "2026-02-04",
+          "bottom": 636.0,
+          "clv_at_birth": 0.7516502663994279,
+          "departed": true,
+          "entry": 658.4393214754473,
+          "origin_index": 42,
+          "origin_session": "2026-01-27",
+          "range_atr_at_birth": 2.1020080673511266,
+          "rvol_at_birth": 5.851106166883776,
+          "state": 0,
+          "stop": 631.6755654371273,
+          "tap_bar_index": -1,
+          "tap_session": "",
+          "taps": 0,
+          "top": 653.25,
+          "width": 17.25
+        },
+        {
+          "atr_at_birth": 30.93577255755967,
+          "body_frac_at_birth": 0.852123317846665,
+          "born_index": 90,
+          "born_session": "2026-04-09",
+          "bottom": 787.0499877929688,
+          "clv_at_birth": 0.8857981085353616,
+          "departed": true,
+          "entry": 818.1184268533295,
+          "origin_index": 89,
+          "origin_session": "2026-04-08",
+          "range_atr_at_birth": 2.2077996489626543,
+          "rvol_at_birth": 3.6572167792177432,
+          "state": 0,
+          "stop": 782.4096219093348,
+          "tap_bar_index": 93,
+          "tap_session": "2026-04-15",
+          "taps": 1,
+          "top": 812.5499877929688,
+          "width": 25.5
+        },
+        {
+          "atr_at_birth": 47.81880044410135,
+          "body_frac_at_birth": 0.7807881958538162,
+          "born_index": 124,
+          "born_session": "2026-06-01",
+          "bottom": 957.0999755859375,
+          "clv_at_birth": 0.7807881958538162,
+          "departed": true,
+          "entry": 996.6073840799382,
+          "origin_index": 122,
+          "origin_session": "2026-05-27",
+          "range_atr_at_birth": 3.3961517402259034,
+          "rvol_at_birth": 10.904191936612095,
+          "state": 0,
+          "stop": 949.9271555193222,
+          "tap_bar_index": -1,
+          "tap_session": "",
+          "taps": 0,
+          "top": 988.0,
+          "width": 30.9000244140625
+        },
+        {
+          "atr_at_birth": 78.26759580396242,
+          "body_frac_at_birth": 0.8685674716392835,
+          "born_index": 246,
+          "born_session": "2026-11-26",
+          "bottom": 1660.0,
+          "clv_at_birth": 0.9553622376775619,
+          "departed": true,
+          "entry": 1745.4881916587758,
+          "origin_index": 244,
+          "origin_session": "2026-11-23",
+          "range_atr_at_birth": 2.0608790543679754,
+          "rvol_at_birth": 2.3427242475930687,
+          "state": 0,
+          "stop": 1648.2598606294057,
+          "tap_bar_index": -1,
+          "tap_session": "",
+          "taps": 0,
+          "top": 1731.4000244140625,
+          "width": 71.4000244140625
+        }
+      ],
+      "zones_seen": 5
     },
     "RUBYMILLS": {
       "as_of": "2026-10-19",
