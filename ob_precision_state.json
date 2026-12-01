@@ -6125,7 +6125,7 @@
     "post_close": "2026-11-30"
   },
   "logic_version": 1,
-  "updated_at": "2026-12-01T10:00:42+05:30",
+  "updated_at": "2026-12-01T10:30:46+05:30",
   "waiting": {
     "360ONE": {
       "added_at": "2026-09-27",
@@ -11614,6 +11614,24 @@
       "status": "tapped",
       "symbol": "SHANTIGOLD",
       "week": "2026-10-05"
+    },
+    "SHARDAMOTR": {
+      "added_at": "2026-12-01",
+      "breakout_26w_session": {
+        "close": 1055.1500244140625,
+        "level": 1034.4000244140625,
+        "session": "2026-11-30"
+      },
+      "breakout_bar": "2026-12-01T10:05+05:30",
+      "breakout_price": 1120.699951171875,
+      "exchange_segment": "NSE_EQ",
+      "level_26w": 1034.4000244140625,
+      "resolved_at": "2026-12-01",
+      "resolved_reason": "all 1 order block(s) invalidated/exhausted",
+      "security_id": "10530",
+      "status": "invalid",
+      "symbol": "SHARDAMOTR",
+      "week": "2026-11-30"
     },
     "SHAREINDIA": {
       "added_at": "2026-09-27",
@@ -48254,6 +48272,63 @@
         }
       ],
       "zones_seen": 6
+    },
+    "SHARDAMOTR": {
+      "as_of": "2026-11-30",
+      "as_of_close": 1055.1500244140625,
+      "as_of_high": 1058.949951171875,
+      "as_of_low": 1003.0,
+      "atr": 44.32846560691879,
+      "breakout_26w_session": {
+        "close": 1055.1500244140625,
+        "level": 1034.4000244140625,
+        "session": "2026-11-30"
+      },
+      "closed_events": [],
+      "post_close_done": null,
+      "prev_close": 1055.1500244140625,
+      "prev_highs": [
+        1023.0,
+        995.0,
+        989.0,
+        987.4000244140625,
+        1007.9500122070312,
+        1009.4000244140625,
+        1005.5,
+        1058.949951171875
+      ],
+      "prev_lows": [
+        967.0499877929688,
+        965.0,
+        967.0,
+        980.0999755859375,
+        1003.0
+      ],
+      "prev_volumes": [
+        12972.0,
+        19905.0,
+        17030.0,
+        41596.0,
+        34199.0,
+        29664.0,
+        82550.0,
+        37364.0,
+        4584805.0,
+        519587.0,
+        1004584.0,
+        482872.0,
+        304197.0,
+        129333.0,
+        81986.0,
+        112998.0,
+        68191.0,
+        98109.0,
+        267294.0
+      ],
+      "refreshed_on": "2026-12-01",
+      "session_index": 248,
+      "zones": [],
+      "zones_seen": 1
     },
     "SHAREINDIA": {
       "as_of": "2026-09-30",
