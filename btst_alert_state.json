@@ -1,26 +1,60 @@
 {
   "date": "2026-12-01",
-  "scan_time": "04:25",
-  "generated_at_ist": "2026-12-01T04:25:49",
+  "scan_time": "15:15",
+  "generated_at_ist": "2026-12-01T15:15:37",
   "too_late": false,
-  "too_early": true,
+  "too_early": false,
   "top3_actionable": [
     {
-      "symbol": "PHOENIXLTD",
-      "badge": "\ud83d\udfe2 Confirmed",
-      "tier": "B",
-      "arm": "fresh_B",
-      "pre": 4,
-      "price": 2331.6,
-      "qty": 42,
-      "invest": 97927.2,
-      "day_ret": 3.792739554847624,
-      "rvol": 3.1699007466711664,
-      "close_pos": 1.0,
+      "symbol": "NAVINFLUOR",
+      "badge": "\ud83d\udd2d Anticipate",
+      "tier": "PRE 6/8",
+      "arm": "ant_above",
+      "pre": 6,
+      "price": 10635.0,
+      "qty": 9,
+      "invest": 95715.0,
+      "day_ret": 2.5851258801967703,
+      "rvol": 0.7159187329771838,
+      "close_pos": 0.9585798816568047,
+      "gap_pct": -1.2086029691663494,
       "prime": ""
     }
   ],
-  "next_anticipated": [],
-  "excluded_locked": [],
+  "next_anticipated": [
+    {
+      "symbol": "RUBICON",
+      "close": 1959.300048828125,
+      "level": 1899.0,
+      "which": "C+D",
+      "gap_pct": -3.175358021491575,
+      "side": "above",
+      "pre": 6,
+      "ret_12m": 189.02492672450197,
+      "dist_200dma": 49.868974642796985,
+      "day_ret": 3.2786924275288287,
+      "prev_close": 1866.699951171875,
+      "high": 1959.300048828125,
+      "close_pos": 1.0,
+      "rvol": 0.9649368303560232,
+      "vol_today": 223145.0,
+      "vma50": 231253.48,
+      "vma_bars": 50,
+      "atr_pct": 3.88549943641577,
+      "turnover_cr": 39.56375894289123,
+      "partial_frac": 1.0,
+      "base_from_high": -3.524733701052085,
+      "ret_3m_prior": 1.3959777931491058,
+      "ok": true,
+      "mcap_cr": 30876.65,
+      "rank": 2
+    }
+  ],
+  "excluded_locked": [
+    [
+      "RUBICON",
+      "Locked at Upper Circuit +5%"
+    ]
+  ],
   "enterable": true
 }
