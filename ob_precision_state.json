@@ -6125,7 +6125,7 @@
     "post_close": "2026-11-30"
   },
   "logic_version": 1,
-  "updated_at": "2026-12-01T11:31:31+05:30",
+  "updated_at": "2026-12-01T12:31:30+05:30",
   "waiting": {
     "360ONE": {
       "added_at": "2026-09-27",
@@ -9756,6 +9756,24 @@
       "status": "tapped",
       "symbol": "MACPOWER",
       "week": "2026-09-14"
+    },
+    "MAHABANK": {
+      "added_at": "2026-12-01",
+      "breakout_26w_session": {
+        "close": 87.30000305175781,
+        "level": 85.9000015258789,
+        "session": "2026-06-12"
+      },
+      "breakout_bar": "2026-12-01T12:00+05:30",
+      "breakout_price": 100.73999786376953,
+      "exchange_segment": "NSE_EQ",
+      "level_26w": 100.69999694824219,
+      "resolved_at": null,
+      "resolved_reason": null,
+      "security_id": "11377",
+      "status": "waiting",
+      "symbol": "MAHABANK",
+      "week": "2026-11-30"
     },
     "MAHASTEEL": {
       "added_at": "2026-09-27",
@@ -36485,6 +36503,127 @@
         }
       ],
       "zones_seen": 9
+    },
+    "MAHABANK": {
+      "as_of": "2026-11-30",
+      "as_of_close": 98.9000015258789,
+      "as_of_high": 98.9000015258789,
+      "as_of_low": 96.19999694824219,
+      "atr": 3.068324196361391,
+      "breakout_26w_session": {
+        "close": 87.30000305175781,
+        "level": 85.9000015258789,
+        "session": "2026-06-12"
+      },
+      "closed_events": [],
+      "post_close_done": null,
+      "prev_close": 98.9000015258789,
+      "prev_highs": [
+        97.0,
+        98.72000122070312,
+        99.5999984741211,
+        100.69999694824219,
+        100.19999694824219,
+        99.75,
+        97.19000244140625,
+        98.9000015258789
+      ],
+      "prev_lows": [
+        96.93000030517578,
+        97.8499984741211,
+        93.9000015258789,
+        93.80999755859375,
+        96.19999694824219
+      ],
+      "prev_volumes": [
+        9787821.0,
+        14068562.0,
+        11675270.0,
+        32245610.0,
+        23996296.0,
+        25926186.0,
+        28747112.0,
+        18111565.0,
+        16615446.0,
+        11785919.0,
+        33669858.0,
+        30207731.0,
+        24459946.0,
+        27843458.0,
+        31924885.0,
+        20219897.0,
+        16495189.0,
+        17919646.0,
+        15860978.0
+      ],
+      "refreshed_on": "2026-12-01",
+      "session_index": 248,
+      "zones": [
+        {
+          "atr_at_birth": 1.3861356931968263,
+          "body_frac_at_birth": 0.6470589178125445,
+          "born_index": 25,
+          "born_session": "2025-12-31",
+          "bottom": 56.88999938964844,
+          "clv_at_birth": 0.7478983111156702,
+          "departed": true,
+          "entry": 57.39400024414063,
+          "origin_index": 22,
+          "origin_session": "2025-12-26",
+          "range_atr_at_birth": 1.7170043883844226,
+          "rvol_at_birth": 2.3413451538490033,
+          "state": 0,
+          "stop": 56.68207903566891,
+          "tap_bar_index": -1,
+          "tap_session": "",
+          "taps": 0,
+          "top": 57.25,
+          "width": 0.3600006103515625
+        },
+        {
+          "atr_at_birth": 2.7021652461666443,
+          "body_frac_at_birth": 0.8390023303409703,
+          "born_index": 233,
+          "born_session": "2026-11-05",
+          "bottom": 79.3499984741211,
+          "clv_at_birth": 0.945578666740481,
+          "departed": true,
+          "entry": 79.8959976196289,
+          "origin_index": 232,
+          "origin_session": "2026-11-04",
+          "range_atr_at_birth": 1.6320230744477855,
+          "rvol_at_birth": 2.116823086451845,
+          "state": 0,
+          "stop": 78.9446736871961,
+          "tap_bar_index": -1,
+          "tap_session": "",
+          "taps": 0,
+          "top": 79.73999786376953,
+          "width": 0.3899993896484375
+        },
+        {
+          "atr_at_birth": 2.717902660802121,
+          "body_frac_at_birth": 0.9731705728560928,
+          "born_index": 240,
+          "born_session": "2026-11-17",
+          "bottom": 91.2699966430664,
+          "clv_at_birth": 0.9731705728560928,
+          "departed": true,
+          "entry": 92.16600646972657,
+          "origin_index": 239,
+          "origin_session": "2026-11-16",
+          "range_atr_at_birth": 1.5085155672613682,
+          "rvol_at_birth": 1.807124828736697,
+          "state": 0,
+          "stop": 90.86231124394608,
+          "tap_bar_index": -1,
+          "tap_session": "",
+          "taps": 0,
+          "top": 91.91000366210938,
+          "width": 0.6400070190429688
+        }
+      ],
+      "zones_seen": 8
     },
     "MAHASTEEL": {
       "as_of": "2026-11-27",
