@@ -293,6 +293,64 @@
    "symbol": "PHOENIXLTD",
    "target": 2327.89990234375,
    "target_b": 2331.60009765625
+  },
+  {
+   "born_session": "2026-11-30",
+   "breakout_session": "2026-10-27",
+   "entry": 429.6499938964844,
+   "entry_a": 429.6499938964844,
+   "entry_b": 470.8999938964844,
+   "entry_session": "2026-11-27",
+   "exit": {
+    "b": {
+     "open": true
+    },
+    "fill": "order",
+    "outcome": "win",
+    "price": 453.6499938964844,
+    "reason": "swing-high target filled (the alert ran late)",
+    "session": "2026-11-30",
+    "sessions": 1
+   },
+   "id": "IGIL-OBE-2026-11-30",
+   "last_checked": "2026-11-27",
+   "late_sessions": 1,
+   "origin_session": "2026-11-27",
+   "sessions_held": 0,
+   "stop": 388.5,
+   "strategy": "precision_ob_entry",
+   "symbol": "IGIL",
+   "target": 453.6499938964844,
+   "target_b": 472.6000061035156
+  },
+  {
+   "born_session": "2026-11-30",
+   "breakout_session": "2026-10-21",
+   "entry": 4227.2001953125,
+   "entry_a": 4227.2001953125,
+   "entry_b": 4418.7998046875,
+   "entry_session": "2026-11-27",
+   "exit": {
+    "b": {
+     "open": true
+    },
+    "fill": "order",
+    "outcome": "win",
+    "price": 4347.39990234375,
+    "reason": "swing-high target filled (the alert ran late)",
+    "session": "2026-11-30",
+    "sessions": 1
+   },
+   "id": "LTTS-OBE-2026-11-30",
+   "last_checked": "2026-11-27",
+   "late_sessions": 1,
+   "origin_session": "2026-11-27",
+   "sessions_held": 0,
+   "stop": 3847.89990234375,
+   "strategy": "precision_ob_entry",
+   "symbol": "LTTS",
+   "target": 4347.39990234375,
+   "target_b": 4455.10009765625
   }
  ],
  "cycles": {
@@ -346,6 +404,7 @@
   "GOODLUCK|2026-05-04": "rule|GOODLUCK|2026-09-08",
   "GREAVESCOT|2026-06-19": "rule|GREAVESCOT|2026-11-18",
   "HFCL|2026-04-21": "rule|HFCL|2026-04-30",
+  "IGIL|2026-10-27": "rule|IGIL|2026-11-30",
   "INDIGO|2026-06-24": "rule|INDIGO|2026-10-30",
   "JINDALSAW|2026-07-09": "rule|JINDALSAW|2026-10-14",
   "JLHL|2026-06-30": "rule|JLHL|2026-11-20",
@@ -355,6 +414,7 @@
   "KRISHNADEF|2026-06-18": "rule|KRISHNADEF|2026-10-05",
   "LAURUSLABS|2026-05-11": "rule|LAURUSLABS|2026-06-23",
   "LAURUSLABS|2026-06-29": "rule|LAURUSLABS|2026-07-27",
+  "LTTS|2026-10-21": "rule|LTTS|2026-11-30",
   "MAHABANK|2026-06-12": "rule|MAHABANK|2026-11-05",
   "MANAKCOAT|2026-10-29": "rule|MANAKCOAT|2026-10-29",
   "MCX|2026-05-11": "rule|MCX|2026-08-11",
@@ -373,6 +433,7 @@
   "POONAWALLA|2026-11-20": "rule|POONAWALLA|2026-11-20",
   "PREMIERPOL|2026-07-16": "rule|PREMIERPOL|2026-07-16",
   "PRESTIGE|2026-07-06": "rule|PRESTIGE|2026-11-12",
+  "RGL|2026-09-23": "rule|RGL|2026-12-01",
   "RKFORGE|2026-07-29": "rule|RKFORGE|2026-11-11",
   "ROLEXRINGS|2026-08-11": "rule|ROLEXRINGS|2026-08-11",
   "RPTECH|2026-05-05": "rule|RPTECH|2026-05-05",
@@ -415,6 +476,7 @@
   "GAEL|2026-05-07": "OB candle predates the breakout (zone born on the breakout, origin the day before)",
   "KOTAKBANK|2026-10-07": "OB candle predates the breakout (zone born on the breakout, origin the day before)",
   "POONAWALLA|2026-11-20": "OB candle predates the breakout (zone born on the breakout, origin the day before)",
+  "RGL|2026-12-01": "OB close back below the 26W level",
   "SBIN|2026-11-18": "OB candle predates the breakout (zone born on the breakout, origin the day before)",
   "SHRINGARMS|2026-10-12": "OB candle predates the breakout (zone born on the breakout, origin the day before)",
   "SUDARSCHEM|2026-11-11": "OB close back below the 26W level",
@@ -423,8 +485,8 @@
   "VINCOFE|2026-11-04": "OB close back below the 26W level",
   "VRLLOG|2026-11-04": "OB candle predates the breakout (zone born on the breakout, origin the day before)"
  },
- "last_run": "intraday 2026-12-02",
- "last_run_at": "2026-12-02T09:31:05+05:30",
+ "last_run": "postclose 2026-12-01",
+ "last_run_at": "2026-12-02T13:43:53+05:30",
  "open": [
   {
    "born_session": "2026-11-04",
@@ -571,6 +633,7 @@
   "rule|HNDFDS|2026-08-18": "2026-10-07T15:54:49+05:30",
   "rule|ICIL|2026-06-18": "2026-10-07T15:54:49+05:30",
   "rule|IFCI|2026-05-27": "2026-10-07T15:54:49+05:30",
+  "rule|IGIL|2026-11-30": "2026-12-02T13:43:50+05:30",
   "rule|IGPL|2026-07-27": "2026-10-07T15:54:49+05:30",
   "rule|INDGN|2026-08-31": "2026-10-07T15:54:49+05:30",
   "rule|INDIGO|2026-10-30": "2026-11-11T15:45:25+05:30",
@@ -602,6 +665,7 @@
   "rule|LAURUSLABS|2026-07-27": "2026-11-30T15:31:29+05:30",
   "rule|LLOYDSENGG|2026-05-11": "2026-10-07T15:54:49+05:30",
   "rule|LOTUSDEV|2026-09-10": "2026-10-07T15:54:49+05:30",
+  "rule|LTTS|2026-11-30": "2026-12-02T13:43:50+05:30",
   "rule|LUMAXTECH|2026-08-11": "2026-10-07T15:54:49+05:30",
   "rule|MACPOWER|2026-06-19": "2026-10-07T15:54:49+05:30",
   "rule|MAHABANK|2026-11-05": "2026-12-01T15:31:26+05:30",
@@ -665,6 +729,7 @@
   "rule|RATNAVEER|2026-09-21": "2026-10-07T15:54:49+05:30",
   "rule|RAYMOND|2026-08-05": "2026-10-07T15:54:49+05:30",
   "rule|RBLBANK|2026-09-03": "2026-10-07T15:54:49+05:30",
+  "rule|RGL|2026-12-01": "2026-12-02T13:43:51+05:30",
   "rule|RISHABH|2026-07-02": "2026-10-07T15:54:49+05:30",
   "rule|RKFORGE|2026-11-11": "2026-11-12T15:45:30+05:30",
   "rule|RML|2026-06-16": "2026-10-07T15:54:49+05:30",
