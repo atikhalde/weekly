@@ -14,3 +14,11 @@ build.log
 rows.txt
 
 btst_paper_trade_report_*.pdf
+
+# BTST backtest research artifacts (large cache + generated reports)
+btst_data/
+btst_backtest_report.pdf
+btst_backtest_report_*.png
+btst_backtest_report_*_equity.png
+btst_backtest_report_*_dist.png
+btst_backtest_report_*_monthly.png
