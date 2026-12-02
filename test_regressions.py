@@ -3382,12 +3382,13 @@ def test_fanout_covers_documents_and_batches():
 def test_a_destination_needs_both_token_and_chat_id(monkeypatch):
     """A half-configured pair must be ignored, never guessed.
 
-    The second bot was removed on 2026-08-14, so this now guards the primary:
-    a token with no chat id must yield no destination at all rather than a
-    client that posts nowhere and reports success.
+    Applies to BOTH the primary and the secondary bot: a token with no
+    chat id must yield no destination at all rather than a client that
+    posts nowhere and reports success.
     """
     from config import Secrets
 
+    # Primary only
     full = Secrets(telegram_bot_token="t1", telegram_chat_id="c1")
     assert len(full.telegram_destinations) == 1
 
@@ -3397,6 +3398,24 @@ def test_a_destination_needs_both_token_and_chat_id(monkeypatch):
 
     other_half = Secrets(telegram_chat_id="c1")          # token missing
     assert other_half.telegram_destinations == []
+
+    # Secondary bot: complete pair adds a second destination
+    both = Secrets(telegram_bot_token="t1", telegram_chat_id="c1",
+                   telegram_bot_token_2="t2", telegram_chat_id_2="c2")
+    assert len(both.telegram_destinations) == 2
+    assert both.telegram_destinations[0][2] == "primary"
+    assert both.telegram_destinations[1][2] == "secondary"
+
+    # Secondary half-configured: token but no chat id -> skipped
+    sec_half = Secrets(telegram_bot_token="t1", telegram_chat_id="c1",
+                       telegram_bot_token_2="t2")
+    assert len(sec_half.telegram_destinations) == 1, \
+        "a half-configured secondary must be skipped"
+
+    # Secondary half-configured: chat id but no token -> skipped
+    sec_half2 = Secrets(telegram_bot_token="t1", telegram_chat_id="c1",
+                        telegram_chat_id_2="c2")
+    assert len(sec_half2.telegram_destinations) == 1
 
 
 def test_every_sender_uses_build_telegram():
@@ -3412,32 +3431,55 @@ def test_every_sender_uses_build_telegram():
             f"{name} still builds a single-destination client"
 
 
-def test_workflows_do_not_reference_the_removed_second_bot():
-    """The second Telegram bot was removed on 2026-08-14.
+def test_workflows_wire_the_second_bot():
+    """Workflows must forward the second Telegram bot's env vars.
 
-    TELEGRAM_CHAT_ID_2 answered "400 chat not found" on every send for weeks
-    - three times per document upload - and nobody read that chat. This test
-    used to assert the opposite (that every workflow forwarded the 2nd pair);
-    it is inverted rather than deleted so the intent stays on the record.
+    The second bot was removed on 2026-08-14 (TELEGRAM_CHAT_ID_2 answered
+    "400 chat not found" on every send for weeks). It has now been re-added
+    as a config-level change: the fan-out machinery in telegram.py always
+    supported multiple destinations, so wiring the second bot back in only
+    requires passing TELEGRAM_BOT_TOKEN_2 / TELEGRAM_CHAT_ID_2 through the
+    workflow environment. This test asserts every alert-sending workflow
+    forwards the pair, so a new job cannot forget them.
     """
     import yaml as _yaml
 
     for wf in WORKFLOWS.glob("*.yml"):
         text = wf.read_text()
-        assert "TELEGRAM_BOT_TOKEN_2" not in text, f"{wf.name} still wires the 2nd token"
-        assert "TELEGRAM_CHAT_ID_2" not in text, f"{wf.name} still wires the 2nd chat id"
+        if "TELEGRAM_BOT_TOKEN" not in text:
+            continue                      # workflows that don't send alerts
+        # must forward the primary pair
+        assert "TELEGRAM_BOT_TOKEN" in text, f"{wf.name} missing primary token"
+        assert "TELEGRAM_CHAT_ID" in text, f"{wf.name} missing primary chat id"
+        # must forward the second bot pair
+        assert "TELEGRAM_BOT_TOKEN_2" in text, \
+            f"{wf.name} must forward TELEGRAM_BOT_TOKEN_2"
+        assert "TELEGRAM_CHAT_ID_2" in text, \
+            f"{wf.name} must forward TELEGRAM_CHAT_ID_2"
         _yaml.safe_load(text)            # still valid YAML
 
 
-def test_only_the_primary_destination_is_configured():
-    """cfg.telegram_destinations must yield exactly one entry."""
+def test_secondary_bot_is_optional_and_ordered_after_primary():
+    """Primary alone yields one destination; adding bot 2 yields two."""
     from config import Secrets
+
+    # Primary only: exactly one destination
     s = Secrets(telegram_bot_token="t", telegram_chat_id="c")
     dests = s.telegram_destinations
     assert len(dests) == 1, f"expected only the primary, got {dests}"
     assert dests[0][2] == "primary"
-    assert not hasattr(s, "telegram_bot_token_2")
-    assert not hasattr(s, "telegram_chat_id_2")
+
+    # Primary + secondary: exactly two, primary first, secondary second
+    s2 = Secrets(telegram_bot_token="t", telegram_chat_id="c",
+                 telegram_bot_token_2="t2", telegram_chat_id_2="c2")
+    dests2 = s2.telegram_destinations
+    assert len(dests2) == 2, f"expected primary + secondary, got {dests2}"
+    assert dests2[0][2] == "primary"
+    assert dests2[1] == ("t2", "c2", "secondary")
+
+    # The second bot fields exist on the dataclass
+    assert hasattr(s2, "telegram_bot_token_2")
+    assert hasattr(s2, "telegram_chat_id_2")
 
 
 # --------------------------------------------------------------------------- #

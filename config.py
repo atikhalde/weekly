@@ -210,8 +210,11 @@ class Secrets:
     dhan_access_token: str = ""
     telegram_bot_token: str = ""
     telegram_chat_id: str = ""
-    # Optional SECOND destination - a different bot and/or a different chat.
-    # Everything the primary receives is mirrored here. Leave blank to disable.
+    # Optional SECOND Telegram destination - a different bot and/or a
+    # different chat. Everything the primary receives is mirrored here.
+    # Leave both blank to disable the second destination.
+    telegram_bot_token_2: str = ""
+    telegram_chat_id_2: str = ""
 
     @property
     def telegram_ready(self) -> bool:
@@ -225,15 +228,18 @@ class Secrets:
         A destination needs BOTH a token and a chat id; a half-configured pair
         is skipped rather than silently posting to the wrong place.
 
-        2026-08-14: the second bot was removed. TELEGRAM_CHAT_ID_2 had been
-        answering "400 chat not found" on every single send for weeks, three
-        times per document upload, and nobody was reading that chat. The
-        fan-out machinery below is kept because it costs nothing and makes
-        adding a real second destination a config change again.
+        The primary is always first. The secondary (bot 2) is appended when
+        both TELEGRAM_BOT_TOKEN_2 and TELEGRAM_CHAT_ID_2 are set. The
+        TelegramFanout sends to every destination; delivery is judged on the
+        primary only, so a secondary failure is logged but never blocks the
+        alert or the state save.
         """
         out: list[tuple[str, str, str]] = []
         if self.telegram_bot_token and self.telegram_chat_id:
             out.append((self.telegram_bot_token, self.telegram_chat_id, "primary"))
+        if self.telegram_bot_token_2 and self.telegram_chat_id_2:
+            out.append((self.telegram_bot_token_2, self.telegram_chat_id_2,
+                        "secondary"))
         return out
 
 
@@ -461,6 +467,8 @@ def load_config(path: str | Path | None = None) -> Config:
         dhan_access_token=os.environ.get("DHAN_ACCESS_TOKEN", "").strip(),
         telegram_bot_token=os.environ.get("TELEGRAM_BOT_TOKEN", "").strip(),
         telegram_chat_id=os.environ.get("TELEGRAM_CHAT_ID", "").strip(),
+        telegram_bot_token_2=os.environ.get("TELEGRAM_BOT_TOKEN_2", "").strip(),
+        telegram_chat_id_2=os.environ.get("TELEGRAM_CHAT_ID_2", "").strip(),
     )
 
     # Flat layout: generated files sit beside the config file, not in a data/
