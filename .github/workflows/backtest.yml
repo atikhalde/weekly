@@ -1,0 +1,125 @@
+name: BTST Backtest (manual research)
+
+# Read-only, manually-triggered research job that replays the live BTST scan
+# rule over the full NSE equity history and produces a detailed PDF report.
+#
+# It does NOT run on a schedule and does NOT commit anything. The backtest is a
+# 30-minute-scale research job that reads the live rule from btst.py (it imports
+# classify/breakout_age/conviction and reads every threshold from btst.py, so a
+# threshold change in the live scanner automatically flows into this backtest)
+# and replays it point-in-time over 2,600+ symbols. A scheduled run that silently
+# re-measured the strategy every day would be noise, not signal - run this
+# when you change a rule or want fresh numbers.
+#
+# It is strictly READ-ONLY against the repo (contents: read, no repository
+# mutations at all). Its outputs - the trades CSV and the PDF report - are
+# attached as Actions artifacts for review, never written back into the tree.
+#
+# Two steps:
+#   1. build_bhav_cache.py  - streams the NSE bhavcopy mirror (one CSV/day,
+#      2010-2026) into per-symbol daily-bar caches, filtered to universe.csv.
+#   2. btst_backtest.py     - replays the live rule over the cache and writes
+#      every qualifying setup (entry, SL, exit, exit date/reason, MFE/MAE, ...)
+#      to btst_backtest_trades.csv.
+#   3. btst_backtest_pdf.py - renders the comprehensive PDF report from the
+#      trades CSV (KPIs, breakdowns, full trade register, methodology).
+#
+# Trigger with Actions -> "BTST Backtest (manual research)" -> Run workflow.
+# Optional inputs:
+#   from  - start date YYYY-MM-DD (default 2021-01-01)
+#   to    - end date   YYYY-MM-DD (default 2026-11-30)
+#   mode  - btst | anticipated | anticipated_only | all (default all)
+
+on:
+  workflow_dispatch:
+    inputs:
+      from:
+        description: "Start date YYYY-MM-DD"
+        type: string
+        default: "2021-01-01"
+      to:
+        description: "End date YYYY-MM-DD"
+        type: string
+        default: "2026-11-30"
+      mode:
+        description: "Mode (all | btst | anticipated | anticipated_only)"
+        type: string
+        default: "all"
+  repository_dispatch:
+    types: [backtest]
+
+concurrency:
+  group: backtest
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    # Full-universe replay over ~2,600 symbols at ~4s/symbol on 2 cores, plus
+    # the bhavcopy cache build and PDF render. 90 min is generous headroom.
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt matplotlib
+
+      - name: Fetch NSE bhavcopy mirror
+        # Single tarball of the full NSE equity EOD record (2010-2026).
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/nse_extract
+          curl -sSL -o /tmp/nse_data.tar.gz \
+            https://codeload.github.com/tilak999/NSE-Data-bank/tar.gz/refs/heads/main
+          tar -xzf /tmp/nse_data.tar.gz -C /tmp/nse_extract
+          echo "extracted $(find /tmp/nse_extract -name 'sec_bhavdata_full_*.csv' | wc -l) daily CSVs"
+
+      - name: Build per-symbol daily-bar cache
+        run: |
+          ARCHIVE=$(find /tmp/nse_extract -type d -name data | head -1)
+          python build_bhav_cache.py \
+            --archive "$ARCHIVE" \
+            --universe universe.csv \
+            --out-dir btst_data
+
+      - name: Run BTST backtest
+        env:
+          BVT_FROM: ${{ inputs.from || '2021-01-01' }}
+          BVT_TO: ${{ inputs.to || '2026-11-30' }}
+          BVT_MODE: ${{ inputs.mode || 'all' }}
+        run: |
+          python btst_backtest.py \
+            --mode "$BVT_MODE" \
+            --from "$BVT_FROM" \
+            --to "$BVT_TO" \
+            --data btst_data \
+            --csv btst_backtest_trades.csv \
+            --all-candidates \
+            --trades \
+            --top 100
+
+      - name: Generate PDF report
+        if: success()
+        run: |
+          python btst_backtest_pdf.py \
+            btst_backtest_trades.csv \
+            btst_backtest_report.pdf
+
+      - name: Upload trades CSV and PDF report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: btst-backtest
+          path: |
+            btst_backtest_trades.csv
+            btst_backtest_report.pdf
+          if-no-files-found: warn
+          retention-days: 90

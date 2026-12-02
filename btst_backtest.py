@@ -95,6 +95,12 @@ MAX_DAILY_TRADES = 3            # max 3 trades taken per day
 # The bias is therefore disclosed rather than corrected.
 LIVE_ENTRY_BIAS_PCT = 0.433
 LIVE_ENTRY_BIAS_N = 28
+
+# Model E reference stop (entry x 0.99, i.e. -1%). The executed exit engine
+# here is the morning-open playbook (gap-down cut / UC rider / 50-50 asymmetric),
+# so this 1% stop is REPORTED on every trade - not executed - giving the PDF
+# report its SL column without altering the backtest's actual P&L.
+MODEL_E_STOP_PCT = 1.0
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
                     "AppleWebKit/537.36 (KHTML, like Gecko) "
                     "Chrome/120.0 Safari/537.36"}
@@ -434,6 +440,26 @@ def replay_symbol(path: str, start: str, end: str, mode: str = "btst",
                 exit_reason = "09:15 Open 50% + D+2 Runner 50%"
             net_pct = round(0.5 * leg1_pct + 0.5 * leg2_pct, 3)
 
+        # ---- trade-detail block (reported, for the PDF trade register) ----
+        # Model E reference SL = entry x (1 - MODEL_E_STOP_PCT/100). Executed exit
+        # is the playbook above; this SL is reported only.
+        sl_price = round(entry_eff * (1.0 - MODEL_E_STOP_PCT / 100.0), 2)
+        exit_date = (dt.iloc[j + 1].date().isoformat()
+                     if j + 1 < len(d) else None)
+        # Bars held: 1 (normal overnight), 2 for the D+2 UC rider.
+        bars_held = 2 if "D+2" in exit_reason else 1
+        # MFE/MAE over the holding window (D+1 .. D+2, whichever bars exist).
+        _mfe, _mae = None, None
+        if j + 1 < len(d):
+            _hi = float(d.iloc[j + 1]["high"])
+            _lo = float(d.iloc[j + 1]["low"])
+            if j + 2 < len(d):
+                _hi = max(_hi, float(d.iloc[j + 2]["high"]))
+                _lo = min(_lo, float(d.iloc[j + 2]["low"]))
+            _mfe = round((_hi / entry_eff - 1.0) * 100.0, 2)
+            _mae = round((_lo / entry_eff - 1.0) * 100.0, 2)
+        sl_touched = "yes" if (_mae is not None and _mae <= -MODEL_E_STOP_PCT) else "no"
+
         gross = net_pct + COST_ROUND_TRIP
         # Sizing: strictly capped at Rs 1,00,000 max per single trade without CAGR
         cap_trade = min(DEFAULT_CAPITAL, 100000.0)
@@ -475,6 +501,8 @@ def replay_symbol(path: str, start: str, end: str, mode: str = "btst",
                 btst_qualified="yes",
                 gross_pct=round(gross, 3),
                 net_pct=round(gross - COST_ROUND_TRIP, 3),
+                sl=sl_price, exit_date=exit_date, exit_reason=exit_reason,
+                bars_held=bars_held, mfe_pct=_mfe, mae_pct=_mae, sl_touched=sl_touched,
                 mcap_cr=(round(mcap_cr, 2) if mcap_cr is not None else None),
                 mcap_ok=("yes" if (mcap_cr is not None and mcap_cr >= min_mcap) else "no"),
             ))
@@ -517,6 +545,8 @@ def replay_symbol(path: str, start: str, end: str, mode: str = "btst",
                 btst_qualified="yes" if is_btst else "no",
                 gross_pct=round(gross, 3),
                 net_pct=round(gross - COST_ROUND_TRIP, 3),
+                sl=sl_price, exit_date=exit_date, exit_reason=exit_reason,
+                bars_held=bars_held, mfe_pct=_mfe, mae_pct=_mae, sl_touched=sl_touched,
                 mcap_cr=(round(mcap_cr, 2) if mcap_cr is not None else None),
                 mcap_ok=("yes" if (mcap_cr is not None and mcap_cr >= min_mcap) else "no"),
             ))
