@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-02",
+  "scan_time": "12:44",
+  "generated_at_ist": "2026-12-02T12:44:59",
+  "too_late": false,
+  "too_early": true,
+  "top3_actionable": [
+    {
+      "symbol": "SANGAMIND",
+      "badge": "\ud83d\udd2d Anticipate",
+      "tier": "PRE 6/8",
+      "arm": "ant_above",
+      "pre": 6,
+      "price": 723.0,
+      "qty": 138,
+      "invest": 99774.0,
+      "day_ret": 3.1163053305456323,
+      "rvol": 0.7601330462207166,
+      "close_pos": 0.9312267657992556,
+      "gap_pct": -1.402524544179523,
+      "prime": ""
+    }
+  ],
+  "next_anticipated": [],
+  "excluded_locked": [],
+  "enterable": true
+}
