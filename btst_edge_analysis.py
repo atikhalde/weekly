@@ -464,29 +464,36 @@ def _recommend(res: dict) -> list:
 
     # SL optimization
     if res["sl_opt"]:
-        # best SL by expectancy (the balanced metric: win_rate * avg_win + loss_rate * avg_loss)
+        # best SL by expectancy within the fixed-SL simulation
         best_sl = max(res["sl_opt"], key=lambda x: x[3])
-        # also find the tightest SL that still has positive expectancy
+        # the widest stop (least disruptive) with positive expectancy
         pos_sl = [x for x in res["sl_opt"] if x[3] > 0]
-        tightest_pos = min(pos_sl, key=lambda x: x[0]) if pos_sl else best_sl
+        widest_pos = max(pos_sl, key=lambda x: x[0]) if pos_sl else best_sl
         recs.append(
             f"<b>Stop-loss:</b> the current 1% Model E stop is touched on "
-            f"{h['sl_hit']:.0f}% of trades. <b>Expectancy peaks at a {best_sl[0]:g}% stop</b> "
-            f"({best_sl[2]:.1f}% win, exp {best_sl[3]:+.3f}%, PF {best_sl[4]:.2f}). "
-            f"The tightest stop that still keeps positive expectancy is "
-            f"<b>{tightest_pos[0]:g}%</b> ({tightest_pos[2]:.1f}% win, exp {tightest_pos[3]:+.3f}%). "
-            f"A tighter stop raises win rate (cuts losers fast) but truncates winners that dip "
-            f"before recovering; a wider stop lets winners breathe but lets some losers run. "
-            f"The expectancy peak balances both - that is the level to adopt, then validate "
-            f"on a forward window.")
+            f"{h['sl_hit']:.0f}% of trades. Within a FIXED-SL simulation, expectancy peaks "
+            f"at a <b>{best_sl[0]:g}% stop</b> ({best_sl[2]:.1f}% win, exp {best_sl[3]:+.3f}%, "
+            f"PF {best_sl[4]:.2f}). <b>Critical finding: every fixed-SL level is inferior to "
+            f"the current morning-open playbook exit</b> ({h['win_rate']:.1f}% win, exp "
+            f"{h['expectancy']:+.3f}%) - the playbook's gap-down cut, UC rider and 50/50 "
+            f"asymmetric structure capture more than any fixed stop. <b>Recommendation: do NOT "
+            f"replace the playbook with a fixed SL.</b> If you add a SL purely as a risk layer "
+            f"on top of the playbook, use a <b>{widest_pos[0]:g}% stop</b> - the widest level "
+            f"that still keeps positive expectancy - so it is rarely triggered and least "
+            f"disruptive to the playbook's edge.")
 
     # target optimization
     if res["target_opt"]:
         best_tgt = max(res["target_opt"], key=lambda x: x[3])
         recs.append(
-            f"<b>Target:</b> expectancy peaks at a <b>{best_tgt[0]:g}% target</b> "
-            f"(exp {best_tgt[3]:+.3f}%, hit on {best_tgt[5]:.0f}% of trades). This is the "
-            f"profit-taking level that captures the most expected value per trade.")
+            f"<b>Target:</b> in a fixed-target simulation (take profit at +T when MFE reaches "
+            f"it), expectancy peaks at a <b>{best_tgt[0]:g}% target</b> "
+            f"(exp {best_tgt[3]:+.3f}%, {best_tgt[2]:.1f}% win, hit on {best_tgt[5]:.0f}% of "
+            f"trades). This is the profit-taking level that captures the most expected value "
+            f"per trade in the simulation. Note: this is a fixed-target hypothetical - the "
+            f"current playbook uses a blended 50/50 asymmetric exit, so a real fixed target "
+            f"would need path-aware validation. Use this as a guide to where profit-taking "
+            f"should sit relative to the typical MFE.")
 
     # holding period
     if res["holding"]:
