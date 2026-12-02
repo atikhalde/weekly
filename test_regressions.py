@@ -4576,18 +4576,29 @@ def test_bug38_chase_guard_stays_off_because_it_measured_worse():
         "turning it back on")
 
 
-def _btst_frame(day_ret, close_pos, rvol, atr_pct=5.0, n=260, price=100.0):
-    """Synthesise a daily frame ending in a candle with the wanted character."""
+def _btst_frame(day_ret, close_pos, rvol, atr_pct=5.0, n=260, price=100.0,
+                drift=0.10):
+    """Synthesise a daily frame ending in a candle with the wanted character.
+
+    `drift` is the per-bar compound drift of the prior n-1 bars. It defaults
+    to 0.10%/bar so the series is a realistic uptrend - a genuine Tier A
+    breakout happens in a stock already trending up, which is what makes
+    the PRE score (ret_12m, dist_200dma, ...) reach its high values. A flat
+    series (drift=0) scores only PRE 5 and cannot represent a real Tier A
+    candidate, since the 2026-12-02 edge-analysis optimization added a
+    TIER_A_MIN_PRE floor on the tier.
+    """
     import numpy as np
     import pandas as pd
 
     base_v = 500000.0          # keeps 20d turnover well above the 2 Cr floor
     rows = []
-    for _ in range(n - 1):
-        rows.append(dict(open=price * 0.995, high=price * (1 + atr_pct / 200),
-                         low=price * (1 - atr_pct / 200), close=price,
+    for i in range(n - 1):
+        p = price * (1.0 + drift / 100.0) ** i
+        rows.append(dict(open=p * 0.995, high=p * (1 + atr_pct / 200),
+                         low=p * (1 - atr_pct / 200), close=p,
                          volume=base_v))
-    o = price
+    o = price * (1.0 + drift / 100.0) ** (n - 1)
     c = o * (1 + day_ret / 100.0)
     rng = max(abs(c - o) / max(close_pos, 0.01), c * 0.01)
     low = c - rng * close_pos
@@ -4846,7 +4857,10 @@ def test_bug39_tier_logic_is_shared_with_the_nightly_scanner():
     src = inspect.getsource(ab_paper.btst_tier_for)
     assert "import btst" in src and "TIER_A_DAY" in src, \
         "the paper model must import the thresholds, not restate them"
-    assert btst.TIER_A_DAY == 15.0
+    # 2026-12-02 edge-analysis optimization: TIER_A_DAY raised 15 -> 18.
+    # The 18% breakout size floor gives 83.7% win / +4.02% exp (vs 75.7% /
+    # +1.95% overall) per the 2,055-trade edge sweep.
+    assert btst.TIER_A_DAY == 18.0
     assert btst.TIER_B_RVOL == 3.0
     # The POINT of this test is that the two modules share ONE definition, so
     # it asserts the shared-source invariant rather than pinning the numbers
@@ -5763,15 +5777,19 @@ def test_bug65_refuted_claims_stay_refuted():
       1. "a big up-day today means no big move tomorrow" - the opposite:
          P(+5%) rises monotonically 3.6% -> 21.3% as today's move goes
          -5% -> +20%, and reaches 33.4% for a +15-20% day that closed at its
-         high. TIER_A_DAY must stay at 15.
+         high. The refutation STANDS: large up-days are the strongest
+         predictor, not exhaustion. The 2026-12-02 edge-analysis optimization
+         raised TIER_A_DAY 15 -> 18 (83.7% win / +4.02% exp at >=18% vs 75.7%
+         / +1.95% overall), confirming - not contradicting - this finding.
       2. "require a tight/VCP base" - tight bases measured WORSE:
          coiled (contraction<0.70) P(+5%) 9.2% vs expanding (>1.20) 31.2%.
     """
     import btst
 
-    assert btst.TIER_A_DAY == 15.0, (
+    assert btst.TIER_A_DAY == 18.0, (
         "a large up-day is the STRONGEST predictor of a big next day, not a "
-        "sign of exhaustion - lift 5.15x at +15-20%")
+        "sign of exhaustion - lift 5.15x at +15-20%; raised to 18 by the "
+        "edge-analysis sweep (83.7% win at >=18%)")
 
     body = (ROOT / "btst.py").read_text()
     for token in ("REFUTED", "15..20%", "TIGHT  n=123", "LOOSE  n=714"):
