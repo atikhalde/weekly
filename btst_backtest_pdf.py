@@ -140,6 +140,148 @@ STATS_HDR = ["Slice", "Trades", "Win%", "Mean%", "Med%", "PF", "t",
              "P(+5%)", "P(+10%)", "Net Rs", "Avg Rs"]
 
 
+# ---------------- optimization / accuracy metrics -------------------- #
+def _avg_win(v: pd.Series) -> float:
+    w = v[v > 0]
+    return float(w.mean()) if len(w) else 0.0
+
+
+def _avg_loss(v: pd.Series) -> float:
+    l = v[v < 0]
+    return float(l.mean()) if len(l) else 0.0
+
+
+def _payoff_ratio(v: pd.Series) -> float:
+    """Average win / |average loss| - the payoff multiple on a winner."""
+    aw = _avg_win(v)
+    al = abs(_avg_loss(v))
+    return float(aw / al) if al > 0 else float("inf")
+
+
+def _expectancy(v: pd.Series) -> float:
+    """Expected return per trade in %: P(win)*avg_win + P(loss)*avg_loss."""
+    if len(v) == 0:
+        return 0.0
+    pw = (v > 0).mean()
+    pl = (v < 0).mean()
+    return float(pw * _avg_win(v) + pl * _avg_loss(v))
+
+
+def _be_winrate(v: pd.Series) -> float:
+    """Break-even win rate needed to be profitable, given the payoff ratio."""
+    pr = _payoff_ratio(v)
+    if pr == float("inf") or pr <= 0:
+        return 100.0
+    # p*pr + (1-p)*(-1) = 0  =>  p = 1/(1+pr)
+    return float(1.0 / (1.0 + pr) * 100.0)
+
+
+def _skew(v: pd.Series) -> float:
+    if len(v) < 3 or v.std() == 0:
+        return 0.0
+    return float(v.skew())
+
+
+def _kurt(v: pd.Series) -> float:
+    """Excess kurtosis - >0 means fat tails (good for a fat-tail strategy)."""
+    if len(v) < 4 or v.std() == 0:
+        return 0.0
+    return float(v.kurt())
+
+
+def _sharpe(v: pd.Series, rf: float = 0.0) -> float:
+    """Daily Sharpe of the per-trade series (rf in %, annualized x sqrt(252))."""
+    if len(v) < 2 or v.std() == 0:
+        return 0.0
+    excess = v - rf
+    return float(excess.mean() / v.std() * np.sqrt(252))
+
+
+def _sortino(v: pd.Series, rf: float = 0.0) -> float:
+    """Sortino - penalises only downside deviation."""
+    if len(v) < 2:
+        return 0.0
+    down = v[v < rf]
+    if len(down) == 0:
+        return 0.0
+    dd = down.std()
+    if dd == 0:
+        return 0.0
+    return float((v.mean() - rf) / dd * np.sqrt(252))
+
+
+def _max_streak(v: pd.Series, win: bool = True) -> int:
+    """Longest consecutive win (win=True) or loss streak."""
+    best = cur = 0
+    for x in v:
+        hit = (x > 0) if win else (x < 0)
+        cur = cur + 1 if hit else 0
+        best = max(best, cur)
+    return best
+
+
+def _op_row(x: pd.DataFrame, label: str) -> list:
+    """A full optimization row: trades, win%, expectancy, payoff, PF, skew,
+    kurt, avg win, avg loss, break-even win%, P(+5), P(+10), P(SL hit)."""
+    if x.empty:
+        return [label] + ["-"] * 13
+    v = x.net_pct
+    pnl = x.net_pnl if "net_pnl" in x.columns else v * DEFAULT_CAPITAL / 100.0
+    sl_hit = (x.sl_touched == "yes").mean() * 100 if "sl_touched" in x.columns else float("nan")
+    return [
+        label,
+        f"{len(v):,}",
+        f"{(v > 0).mean() * 100:.1f}%",
+        f"{_expectancy(v):+.3f}%",
+        f"{_payoff_ratio(v):.2f}",
+        f"{_pf(v):.2f}",
+        f"{_skew(v):+.2f}",
+        f"{_kurt(v):+.2f}",
+        f"{_avg_win(v):+.2f}%",
+        f"{_avg_loss(v):+.2f}%",
+        f"{_be_winrate(v):.1f}%",
+        f"{(v >= 5).mean() * 100:.1f}%",
+        f"{(v >= 10).mean() * 100:.1f}%",
+        f"{sl_hit:.1f}%",
+    ]
+
+
+OP_HDR = ["Slice", "Trades", "Win%", "Exp%", "Payoff", "PF", "Skew",
+          "Kurt", "AvgWin", "AvgLoss", "BE Win%", "P(+5%)", "P(+10%)", "SL Hit%"]
+
+
+def _op_table(x: pd.DataFrame, title: str, cell_head, cell, cell_l) -> Table:
+    """Build an optimization metrics table for one slice."""
+    rows = [[Paragraph(f"<b>{h}</b>", cell_head) for h in OP_HDR]]
+    rows.append(_op_row(x, title))
+    t = Table(rows, colWidths=[90, 45, 45, 50, 45, 40, 42, 42, 50, 52, 50, 45, 48, 48])
+    t.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, 0), COLOR_NAVY),
+        ('BOX', (0, 0), (-1, -1), 1, COLOR_BORDER),
+        ('INNERGRID', (0, 0), (-1, -1), 0.5, COLOR_BORDER),
+        ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, COLOR_BG_LIGHT]),
+        ('TOPPADDING', (0, 0), (-1, -1), 2.5), ('BOTTOMPADDING', (0, 0), (-1, -1), 2.5),
+    ]))
+    return t
+
+
+def _op_table_multi(slices: list[tuple[str, pd.DataFrame]], cell_head, cell, cell_l) -> Table:
+    """Build a multi-slice optimization comparison table."""
+    rows = [[Paragraph(f"<b>{h}</b>", cell_head) for h in OP_HDR]]
+    for label, x in slices:
+        rows.append([Paragraph(str(c), cell if i else cell_l)
+                     for i, c in enumerate(_op_row(x, label))])
+    t = Table(rows, colWidths=[90, 45, 45, 50, 45, 40, 42, 42, 50, 52, 50, 45, 48, 48])
+    t.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, 0), COLOR_NAVY),
+        ('BOX', (0, 0), (-1, -1), 1, COLOR_BORDER),
+        ('INNERGRID', (0, 0), (-1, -1), 0.5, COLOR_BORDER),
+        ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, COLOR_BG_LIGHT]),
+        ('TOPPADDING', (0, 0), (-1, -1), 2.5), ('BOTTOMPADDING', (0, 0), (-1, -1), 2.5),
+    ]))
+    return t
+
+
 def _compounding(df: pd.DataFrame, initial_capital: float = DEFAULT_CAPITAL,
                  max_per_day: int = MAX_DAILY_TRADES) -> dict:
     """Top-N-per-day compounding portfolio (mirrors the engine's book)."""
@@ -244,6 +386,64 @@ def _make_charts(df: pd.DataFrame, out_prefix: str) -> dict:
         fig.savefig(p, dpi=130)
         plt.close(fig)
         paths["monthly"] = p
+
+    # 4. win rate & expectancy by arm (optimization view)
+    arms_order = ["fresh_A", "fresh_B", "aged_B", "ant_below", "ant_above"]
+    arms_present = [a for a in arms_order if (df.arm == a).any()]
+    if arms_present:
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.2, 3.4))
+        win = [float((df[df.arm == a].net_pct > 0).mean() * 100)
+               for a in arms_present]
+        exp = []
+        for a in arms_present:
+            sub = df[df.arm == a].net_pct
+            exp.append(float(_expectancy(sub)))
+        x = np.arange(len(arms_present))
+        b1 = ax1.bar(x - 0.2, win, 0.4, color="#1e3a8a", label="Win %")
+        ax1.set_title("Win Rate by Arm", fontsize=9)
+        ax1.set_ylabel("%", fontsize=8)
+        ax1.set_xticks(x)
+        ax1.set_xticklabels(arms_present, fontsize=7, rotation=20)
+        ax1.legend(fontsize=7)
+        ax1.grid(alpha=0.3, axis="y")
+        b2 = ax2.bar(x, exp, 0.5,
+                     color=["#15803d" if e >= 0 else "#b91c1c" for e in exp])
+        ax2.axhline(0, color="#0f172a", lw=0.8)
+        ax2.set_title("Expectancy % by Arm", fontsize=9)
+        ax2.set_ylabel("Expectancy %", fontsize=8)
+        ax2.set_xticks(x)
+        ax2.set_xticklabels(arms_present, fontsize=7, rotation=20)
+        ax2.grid(alpha=0.3, axis="y")
+        fig.tight_layout()
+        p = f"{out_prefix}_arm_opt.png"
+        fig.savefig(p, dpi=130)
+        plt.close(fig)
+        paths["arm_opt"] = p
+
+    # 5. cumulative P&L curve (running sum of net_pnl by date)
+    if "net_pnl" in df.columns and len(df):
+        d = df.copy()
+        d["_dt"] = pd.to_datetime(d.date)
+        d = d.sort_values("_dt")
+        cum = d.net_pnl.cumsum()
+        fig, ax = plt.subplots(figsize=(9.2, 3.0))
+        ax.plot(range(len(cum)), cum.values, color="#1e3a8a", lw=1.4)
+        ax.axhline(0, color="#b91c1c", lw=0.8)
+        ax.fill_between(range(len(cum)), cum.values, 0,
+                        where=cum.values >= 0, color="#15803d", alpha=0.3,
+                        interpolate=True)
+        ax.fill_between(range(len(cum)), cum.values, 0,
+                        where=cum.values < 0, color="#b91c1c", alpha=0.3,
+                        interpolate=True)
+        ax.set_title(f"Cumulative Net P&L (Rs, fixed sizing) - final {cum.iloc[-1]:+,.0f}",
+                     fontsize=9)
+        ax.set_ylabel("Cumulative Rs", fontsize=8)
+        ax.grid(alpha=0.3)
+        fig.tight_layout()
+        p = f"{out_prefix}_cumulative.png"
+        fig.savefig(p, dpi=130)
+        plt.close(fig)
+        paths["cumulative"] = p
     return paths
 
 
@@ -504,8 +704,234 @@ def build_pdf(trades_csv: str, output_pdf: str, capital: float = DEFAULT_CAPITAL
     story.append(t)
     story.append(PageBreak())
 
-    # ---------------- 4. full trade register ---------------- #
-    story.append(Paragraph("4. FULL TRADE REGISTER - EVERY TRADE, EVERY FIELD", sec))
+    # ---------------- 4. win rate, accuracy & optimization ------------- #
+    story.append(Paragraph("4. WIN RATE, ACCURACY & OPTIMIZATION METRICS", sec))
+    story.append(Paragraph(
+        "This section is the optimization toolkit. Every slice below carries the "
+        "full metric set: <b>Win%</b> (accuracy - the share of trades that close "
+        "positive), <b>Exp%</b> (expectancy - the average % captured per trade, "
+        "the single most important number for sizing), <b>Payoff</b> (avg win / "
+        "|avg loss|), <b>PF</b> (profit factor), <b>Skew</b> &amp; <b>Kurt</b> "
+        "(distribution shape - a fat-tail strategy wants positive kurtosis), "
+        "<b>BE Win%</b> (the break-even win rate implied by the payoff - a slice "
+        "is only profitable if its actual win rate clears this), and the "
+        "<b>SL Hit%</b> (how often the 1% Model E stop was touched). Use these "
+        "to decide which signals to keep, which filters to tighten, and where "
+        "the edge actually lives.", body))
+    story.append(Spacer(1, 4))
+
+    # 4.1 headline accuracy + distribution
+    story.append(Paragraph("4.1 Headline accuracy & distribution", sec2))
+    v = traded.net_pct
+    acc_rows = [
+        ["Total trades", f"{len(v):,}"],
+        ["Accuracy (win rate)", f"{(v > 0).mean() * 100:.2f}%"],
+        ["Expectancy / trade", f"{_expectancy(v):+.3f}%"],
+        ["Profit factor", f"{_pf(v):.2f}"],
+        ["Payoff ratio (avg win / |avg loss|)", f"{_payoff_ratio(v):.2f}"],
+        ["Avg win / Avg loss", f"{_avg_win(v):+.3f}% / {_avg_loss(v):+.3f}%"],
+        ["Break-even win rate", f"{_be_winrate(v):.2f}%"],
+        ["Margin over break-even", f"{(v > 0).mean()*100 - _be_winrate(v):+.2f} pts"],
+        ["Mean / Median return", f"{v.mean():+.3f}% / {v.median():+.3f}%"],
+        ["Std dev / CV", f"{v.std():.2f}% / {v.std()/abs(v.mean())*100 if v.mean()!=0 else 0:.0f}%"],
+        ["Skewness", f"{_skew(v):+.2f}"],
+        ["Excess kurtosis", f"{_kurt(v):+.2f}"],
+        ["t-statistic", f"{_tstat(v):.2f}"],
+        ["Sharpe (annualized, per-trade)", f"{_sharpe(v):.2f}"],
+        ["Sortino (annualized)", f"{_sortino(v):.2f}"],
+        ["P(+5%) / P(+10%) / P(+15%)", f"{(v>=5).mean()*100:.1f}% / {(v>=10).mean()*100:.1f}% / {(v>=15).mean()*100:.1f}%"],
+        ["P(loss > 5%)", f"{(v<=-5).mean()*100:.1f}%"],
+        ["SL touched (Model E 1% stop)", f"{(traded.sl_touched=='yes').mean()*100:.1f}%"],
+        ["Longest win streak / loss streak", f"{_max_streak(v, True)} / {_max_streak(v, False)}"],
+    ]
+    at = Table([[Paragraph(f"<b>{a}</b>", cell_b), Paragraph(b, cell)] for a, b in acc_rows],
+               colWidths=[200, 150])
+    at.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, -1), COLOR_BG_ALT),
+        ('BOX', (0, 0), (-1, -1), 1, COLOR_BORDER),
+        ('INNERGRID', (0, 0), (-1, -1), 0.5, COLOR_BORDER),
+        ('TOPPADDING', (0, 0), (-1, -1), 2.5), ('BOTTOMPADDING', (0, 0), (-1, -1), 2.5),
+    ]))
+    story.append(at)
+    story.append(Spacer(1, 4))
+    if charts.get("dist"):
+        story.append(Image(charts["dist"], width=150 * mm, height=150 * mm * 3.2 / 6.4))
+        story.append(Spacer(1, 6))
+
+    # 4.2 optimization by arm
+    story.append(Paragraph("4.2 Optimization by arm (which regime to trade)", sec2))
+    story.append(Paragraph(
+        "The arm is the regime of each signal. Compare expectancy and break-even "
+        "win rate across arms to see which regimes carry real edge and which "
+        "only look busy.", body_sm))
+    arms = ["fresh_A", "fresh_B", "aged_B", "ant_below", "ant_above"]
+    arm_slices = [("ALL", traded)] + [(a, traded[traded.arm == a]) for a in arms
+                                      if len(traded[traded.arm == a])]
+    story.append(_op_table_multi(arm_slices, cell_head, cell, cell_l))
+    story.append(Spacer(1, 4))
+    if charts.get("arm_opt"):
+        story.append(Image(charts["arm_opt"], width=175 * mm, height=175 * mm * 3.4 / 9.2))
+        story.append(Spacer(1, 4))
+
+    # 4.3 optimization by tier
+    story.append(Paragraph("4.3 Optimization by tier", sec2))
+    tier_slices = []
+    for tname in ["A", "B", "ANT_BELOW", "ANT_ABOVE"]:
+        sub = traded[traded.tier == tname]
+        if len(sub):
+            tier_slices.append((tname, sub))
+    story.append(_op_table_multi(tier_slices, cell_head, cell, cell_l))
+    story.append(Spacer(1, 4))
+
+    # 4.4 optimization by PRE score (conviction threshold tuning)
+    story.append(Paragraph("4.4 Optimization by PRE score (tune the conviction threshold)", sec2))
+    story.append(Paragraph(
+        "The PRE score (0-8) ranks setup strength. This table lets you pick a "
+        "PRE cutoff: does higher conviction actually buy better expectancy, or "
+        "just fewer trades?", body_sm))
+    pre_slices = []
+    for p in sorted(traded.pre.unique()):
+        sub = traded[traded.pre == p]
+        if len(sub):
+            pre_slices.append((f"PRE {int(p)}/8", sub))
+    story.append(_op_table_multi(pre_slices, cell_head, cell, cell_l))
+    story.append(Spacer(1, 4))
+
+    # 4.5 optimization by entry quality (close_pos buckets)
+    story.append(Paragraph("4.5 Optimization by entry quality (close position)", sec2))
+    story.append(Paragraph(
+        "close_pos is where the close sits in the day's range (1.0 = at the "
+        "high). Bucketing it shows whether closing at the very top is what "
+        "pays, or whether the edge is elsewhere.", body_sm))
+    cp_bins = [(0.98, 1.01), (0.95, 0.98), (0.90, 0.95), (0.0, 0.90)]
+    cp_labels = ["0.98-1.00 (at high)", "0.95-0.98", "0.90-0.95", "<0.90"]
+    cp_slices = []
+    for (lo, hi), lab in zip(cp_bins, cp_labels):
+        sub = traded[(traded.close_pos >= lo) & (traded.close_pos < hi)]
+        if len(sub):
+            cp_slices.append((lab, sub))
+    story.append(_op_table_multi(cp_slices, cell_head, cell, cell_l))
+    story.append(Spacer(1, 4))
+
+    # 4.6 optimization by day return
+    story.append(Paragraph("4.6 Optimization by day return (breakout size)", sec2))
+    story.append(Paragraph(
+        "day_ret is the breakout day's return. Does a bigger breakout pay "
+        "proportionally, or is there an optimal size band?", body_sm))
+    dr_bins = [(15.0, 999), (10.0, 15.0), (5.0, 10.0), (0.0, 5.0)]
+    dr_labels = ["&ge;15%", "10-15%", "5-10%", "0-5%"]
+    dr_slices = []
+    for (lo, hi), lab in zip(dr_bins, dr_labels):
+        sub = traded[(traded.day_ret >= lo) & (traded.day_ret < hi)]
+        if len(sub):
+            dr_slices.append((lab, sub))
+    story.append(_op_table_multi(dr_slices, cell_head, cell, cell_l))
+    story.append(Spacer(1, 4))
+
+    # 4.7 optimization by volume (rvol)
+    story.append(Paragraph("4.7 Optimization by volume (rvol - is real volume needed?)", sec2))
+    story.append(Paragraph(
+        "rvol is the day's volume vs its average. Tier B requires &ge;3x - this "
+        "shows whether that floor is justified or can be tuned.", body_sm))
+    rv_bins = [(3.0, 999), (1.5, 3.0), (1.0, 1.5), (0.0, 1.0)]
+    rv_labels = ["&ge;3x (Tier B floor)", "1.5-3x", "1-1.5x", "&lt;1x"]
+    rv_slices = []
+    for (lo, hi), lab in zip(rv_bins, rv_labels):
+        sub = traded[(traded.rvol >= lo) & (traded.rvol < hi)]
+        if len(sub):
+            rv_slices.append((lab, sub))
+    story.append(_op_table_multi(rv_slices, cell_head, cell, cell_l))
+    story.append(Spacer(1, 4))
+
+    # 4.8 optimization by ATR (volatility)
+    story.append(Paragraph("4.8 Optimization by ATR (volatility band)", sec2))
+    story.append(Paragraph(
+        "atr_pct is the name's average volatility. Tier B requires &ge;3% - "
+        "check whether the volatility floor is optimal.", body_sm))
+    atr_bins = [(3.0, 999), (2.0, 3.0), (1.0, 2.0), (0.0, 1.0)]
+    atr_labels = ["&ge;3% (Tier B floor)", "2-3%", "1-2%", "&lt;1%"]
+    atr_slices = []
+    for (lo, hi), lab in zip(atr_bins, atr_labels):
+        sub = traded[(traded.atr_pct >= lo) & (traded.atr_pct < hi)]
+        if len(sub):
+            atr_slices.append((lab, sub))
+    story.append(_op_table_multi(atr_slices, cell_head, cell, cell_l))
+    story.append(Spacer(1, 4))
+
+    # 4.9 exit reason performance
+    story.append(Paragraph("4.9 Exit reason performance (how the playbook pays)", sec2))
+    story.append(Paragraph(
+        "Each exit path of the morning-open playbook, with its win rate and "
+        "expectancy. The gap-down cut and BE-stop paths should be small losses; "
+        "the D+2 runner and UC rider should carry the upside.", body_sm))
+    ex_slices = []
+    for reason, g in traded.groupby("exit_reason"):
+        lab = reason[:32]
+        ex_slices.append((lab, g))
+    story.append(_op_table_multi(ex_slices, cell_head, cell, cell_l))
+    story.append(Spacer(1, 4))
+
+    # 4.10 MFE / MAE analysis
+    story.append(Paragraph("4.10 MFE / MAE analysis (how much room the trades gave)", sec2))
+    story.append(Paragraph(
+        "MFE = max favourable excursion (best the trade reached), MAE = max "
+        "adverse excursion (worst it reached). Comparing MFE to the realized "
+        "net return shows how much of the available move was captured, and MAE "
+        "quantifies the drawdown each trade gave before resolving.", body_sm))
+    if "mfe_pct" in traded.columns and "mae_pct" in traded.columns:
+        mfe_rows = [
+            ["Mean MFE (best move)", f"{traded.mfe_pct.mean():+.2f}%"],
+            ["Mean MAE (worst move)", f"{traded.mae_pct.mean():+.2f}%"],
+            ["Median MFE / MAE", f"{traded.mfe_pct.median():+.2f}% / {traded.mae_pct.median():+.2f}%"],
+            ["P(MFE &ge; +5%)", f"{(traded.mfe_pct>=5).mean()*100:.1f}%"],
+            ["P(MFE &ge; +10%)", f"{(traded.mfe_pct>=10).mean()*100:.1f}%"],
+            ["P(MAE &le; -1%) (SL hit)", f"{(traded.mae_pct<=-1).mean()*100:.1f}%"],
+            ["P(MAE &le; -5%)", f"{(traded.mae_pct<=-5).mean()*100:.1f}%"],
+            ["Capture ratio (mean net / mean MFE)",
+             f"{traded.net_pct.mean()/traded.mfe_pct.mean()*100:.1f}%" if traded.mfe_pct.mean()>0 else "-"],
+        ]
+        mt = Table([[Paragraph(f"<b>{a}</b>", cell_b), Paragraph(b, cell)] for a, b in mfe_rows],
+                   colWidths=[200, 150])
+        mt.setStyle(TableStyle([
+            ('BACKGROUND', (0, 0), (-1, -1), COLOR_BG_ALT),
+            ('BOX', (0, 0), (-1, -1), 1, COLOR_BORDER),
+            ('INNERGRID', (0, 0), (-1, -1), 0.5, COLOR_BORDER),
+            ('TOPPADDING', (0, 0), (-1, -1), 2.5), ('BOTTOMPADDING', (0, 0), (-1, -1), 2.5),
+        ]))
+        story.append(mt)
+    story.append(Spacer(1, 4))
+
+    # 4.11 risk-reward & drawdown of the compounded book
+    story.append(Paragraph("4.11 Compounded-book risk & reward", sec2))
+    cb_rows = [
+        ["Total return", f"{comp['total_return_pct']:+.2f}%"],
+        ["CAGR", f"{comp['cagr_pct']:+.2f}%"],
+        ["Max drawdown", f"{comp['max_dd_pct']:.2f}%"],
+        ["Calmar ratio (CAGR / |MaxDD|)",
+         f"{comp['cagr_pct']/abs(comp['max_dd_pct']):.2f}" if comp['max_dd_pct']!=0 else "-"],
+        ["Active trading sessions", f"{comp['active_days']:,}"],
+        ["Avg trades per active session", f"{len(traded)/max(comp['active_days'],1):.1f}"],
+        ["Final equity", f"{RUPEE}{comp['equity']:,.0f}"],
+    ]
+    cbt = Table([[Paragraph(f"<b>{a}</b>", cell_b), Paragraph(b, cell)] for a, b in cb_rows],
+                colWidths=[200, 150])
+    cbt.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, -1), COLOR_BG_ALT),
+        ('BOX', (0, 0), (-1, -1), 1, COLOR_BORDER),
+        ('INNERGRID', (0, 0), (-1, -1), 0.5, COLOR_BORDER),
+        ('TOPPADDING', (0, 0), (-1, -1), 2.5), ('BOTTOMPADDING', (0, 0), (-1, -1), 2.5),
+    ]))
+    story.append(cbt)
+    story.append(Spacer(1, 6))
+    if charts.get("equity"):
+        story.append(Image(charts["equity"], width=175 * mm, height=175 * mm * 4.6 / 9.2))
+        story.append(Spacer(1, 4))
+    if charts.get("cumulative"):
+        story.append(Image(charts["cumulative"], width=175 * mm, height=175 * mm * 3.0 / 9.2))
+    story.append(PageBreak())
+
+    # ---------------- 5. full trade register ---------------- #
+    story.append(Paragraph("5. FULL TRADE REGISTER - EVERY TRADE, EVERY FIELD", sec))
     story.append(Paragraph(
         f"One row per candidate trade. <b>{len(traded):,}</b> trades survived the live "
         f"mcap floor; the register below lists them in date order. SL is the Model E "
@@ -578,8 +1004,8 @@ def build_pdf(trades_csv: str, output_pdf: str, capital: float = DEFAULT_CAPITAL
         story.append(Spacer(1, 8))
     story.append(PageBreak())
 
-    # ---------------- 5. per-symbol / winners / monthly ---------------- #
-    story.append(Paragraph("5. PER-SYMBOL SUMMARY (traded names)", sec))
+    # ---------------- 6. per-symbol / winners / monthly ---------------- #
+    story.append(Paragraph("6. PER-SYMBOL SUMMARY & OPTIMIZATION (traded names)", sec))
     sym = traded.groupby("symbol").agg(
         trades=("date", "count"),
         wins=("net_pct", lambda s: int((s > 0).sum())),
@@ -587,19 +1013,28 @@ def build_pdf(trades_csv: str, output_pdf: str, capital: float = DEFAULT_CAPITAL
         total_pnl=("net_pnl", "sum"),
         first=("date", "min"),
         last=("date", "max"),
-    ).sort_values("trades", ascending=False)
+    )
+    # per-symbol optimization metrics
+    sym["pf"] = traded.groupby("symbol").net_pct.apply(_pf)
+    sym["exp"] = traded.groupby("symbol").net_pct.apply(_expectancy)
+    sym["payoff"] = traded.groupby("symbol").net_pct.apply(_payoff_ratio)
+    sym = sym.sort_values("trades", ascending=False)
     rows = [[Paragraph(f"<b>{h}</b>", cell_head) for h in
-             ["Symbol", "Trades", "Wins", "Win%", "Mean %", f"Total P&amp;L ({RUPEE})", "First", "Last"]]]
+             ["Symbol", "Trades", "Wins", "Win%", "Mean%", "Exp%", "Payoff", "PF",
+              f"Total P&amp;L ({RUPEE})", "First", "Last"]]]
     for s, r in sym.head(60).iterrows():
         rows.append([
             Paragraph(f"<b>{s}</b>", cell_b), Paragraph(f"{int(r.trades)}", cell),
             Paragraph(f"{int(r.wins)}", cell),
             Paragraph(f"{r.wins / r.trades * 100:.0f}%", cell),
             Paragraph(f"{r.mean_pct:+.2f}%", cell),
+            Paragraph(f"{r.exp:+.3f}%", cell),
+            Paragraph(f"{r.payoff:.2f}", cell),
+            Paragraph(f"{r.pf:.2f}", cell),
             Paragraph(f"{r.total_pnl:+,.0f}", cell_g if r.total_pnl > 0 else cell_r),
             Paragraph(str(r.first), cell), Paragraph(str(r.last), cell),
         ])
-    t = Table(rows, colWidths=[90, 50, 45, 45, 55, 80, 65, 65])
+    t = Table(rows, colWidths=[78, 38, 36, 38, 45, 45, 42, 36, 62, 58, 58])
     t.setStyle(TableStyle([
         ('BACKGROUND', (0, 0), (-1, 0), COLOR_PRIMARY),
         ('BOX', (0, 0), (-1, -1), 1, COLOR_BORDER),
@@ -612,7 +1047,7 @@ def build_pdf(trades_csv: str, output_pdf: str, capital: float = DEFAULT_CAPITAL
         story.append(Paragraph(f"<i>... and {len(sym) - 60:,} more symbols with fewer trades.</i>", body_sm))
     story.append(Spacer(1, 8))
 
-    story.append(Paragraph("5.1 Top 15 winners & losers", sec2))
+    story.append(Paragraph("6.1 Top 15 winners & losers", sec2))
     wl = traded.sort_values("net_pnl", ascending=False)
     for label, subset in [("WINNERS", wl.head(15)), ("LOSERS", wl.tail(15).sort_values("net_pnl"))]:
         rows = [[Paragraph(f"<b>{h}</b>", cell_head) for h in
@@ -638,7 +1073,7 @@ def build_pdf(trades_csv: str, output_pdf: str, capital: float = DEFAULT_CAPITAL
         story.append(t)
         story.append(Spacer(1, 6))
 
-    story.append(Paragraph("5.2 Monthly P&amp;L", sec2))
+    story.append(Paragraph("6.2 Monthly P&amp;L", sec2))
     if charts.get("monthly"):
         story.append(Image(charts["monthly"], width=175 * mm, height=175 * mm * 3.2 / 9.2))
     story.append(Spacer(1, 6))
@@ -646,8 +1081,8 @@ def build_pdf(trades_csv: str, output_pdf: str, capital: float = DEFAULT_CAPITAL
         story.append(Image(charts["dist"], width=120 * mm, height=120 * mm * 3.2 / 6.4))
     story.append(PageBreak())
 
-    # ---------------- 6. methodology ---------------- #
-    story.append(Paragraph("6. METHODOLOGY & CAVEATS", sec))
+    # ---------------- 7. methodology ---------------- #
+    story.append(Paragraph("7. METHODOLOGY & CAVEATS", sec))
     for txt in [
         "<b>Point-in-time discipline.</b> For each historical day D, the 26W level uses "
         "weekly highs STRICTLY BEFORE the week containing D (exactly as the Monday "
