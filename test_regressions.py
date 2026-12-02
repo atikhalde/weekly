@@ -5754,10 +5754,12 @@ def test_bug65_prior_exhaustion_is_rejected():
     assert btst.exhausted({"base_from_high": float("nan"),
                            "ret_3m_prior": float("nan")}) is None
 
-    # wired into BOTH paths
+    # wired into ALL THREE bots: classify(), classify_approach(), and
+    # classify_continuation() (Model G - the third bot added 2026-12-02)
     body = (ROOT / "btst.py").read_text()
-    assert body.count("spent = exhausted(m)") == 2, (
-        "both classify() and classify_approach() must apply it")
+    assert body.count("spent = exhausted(m)") == 3, (
+        "classify(), classify_approach() and classify_continuation() must "
+        "apply it")
 
     # the two names the user queried must SURVIVE - they were not extended
     assert btst.exhausted({"base_from_high": -10.7,
@@ -5926,8 +5928,8 @@ def test_bug62_unknown_is_blank_not_zero_in_the_picks_file():
     assert 'float(r.get("ret_12m") or 0)' not in body, (
         "unknown trend must not be written as 0")
     assert 'float(r.get("dist_200dma") or 0)' not in body
-    assert body.count('_num(r.get("ret_12m"), 1)') == 2, (
-        "both the confirmed and anticipate picks files must use _num")
+    assert body.count('_num(r.get("ret_12m"), 1)') == 3, (
+        "the confirmed, anticipate AND continuation picks files must use _num")
 
 
 def test_bug61_run_until_honours_the_deadline_despite_a_stall():
@@ -7444,10 +7446,11 @@ def test_bug71_vma_ignores_non_trading_days():
     assert btst._vma50(pd.DataFrame({"volume": [0.0, 0.0]})) == 0.0
     assert btst._vma50(pd.DataFrame({"close": [1.0]})) == 0.0
 
-    # both call sites must use it
+    # all three bots must use it
     body = (ROOT / "btst.py").read_text()
-    assert body.count("vma = _vma50(prev)") == 2, (
-        "classify() and classify_approach() must share one definition")
+    assert body.count("vma = _vma50(prev)") == 3, (
+        "classify(), classify_approach() and classify_continuation() must "
+        "share one definition")
     code = "\n".join(ln for ln in body.splitlines()
                      if not ln.lstrip().startswith("#"))
     assert 'vma = float(prev["volume"].tail(50).mean())' not in code
@@ -7505,12 +7508,13 @@ def test_bug73_rvol_shows_its_inputs_in_the_message():
     assert btst._rvol_detail(
         dict(vol_today=float("nan"), vma50=100, vma_bars=5)) == " <i>(?/100 over 5d)</i>"
 
-    # the inputs must actually be carried out of BOTH classify paths
+    # the inputs must actually be carried out of ALL THREE classify paths
     body = (ROOT / "btst.py").read_text()
-    assert body.count("vol_today=v, vma50=vma, vma_bars=int(_vma_n(prev))") == 2, (
-        "classify() and classify_approach() must both expose the inputs")
-    # and reach the message on both lists
-    assert body.count("_rvol_detail(r)") == 2
+    assert body.count("vol_today=v, vma50=vma, vma_bars=int(_vma_n(prev))") == 3, (
+        "classify(), classify_approach() and classify_continuation() must "
+        "all expose the inputs")
+    # and reach the message on all three lists
+    assert body.count("_rvol_detail(r)") == 3
 
 
 def test_bug76_tradeable_flag_survives_a_blank_csv_cell():
