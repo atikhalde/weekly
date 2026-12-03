@@ -6216,7 +6216,7 @@
     "post_close": "2026-12-02"
   },
   "logic_version": 1,
-  "updated_at": "2026-12-03T09:31:24+05:30",
+  "updated_at": "2026-12-03T10:15:36+05:30",
   "waiting": {
     "360ONE": {
       "added_at": "2026-09-27",
@@ -7721,6 +7721,24 @@
       "status": "waiting",
       "symbol": "CUPID",
       "week": "2026-09-28"
+    },
+    "CYIENT": {
+      "added_at": "2026-12-03",
+      "breakout_26w_session": {
+        "close": 1047.699951171875,
+        "level": 998.7999877929688,
+        "session": "2026-08-26"
+      },
+      "breakout_bar": "2026-12-03T09:15+05:30",
+      "breakout_price": 1298.199951171875,
+      "exchange_segment": "NSE_EQ",
+      "level_26w": 1277.0,
+      "resolved_at": null,
+      "resolved_reason": null,
+      "security_id": "5748",
+      "status": "waiting",
+      "symbol": "CYIENT",
+      "week": "2026-11-30"
     },
     "CYIENTDLM": {
       "added_at": "2026-09-27",
@@ -23648,6 +23666,106 @@
         }
       ],
       "zones_seen": 8
+    },
+    "CYIENT": {
+      "as_of": "2026-12-02",
+      "as_of_close": 1225.800048828125,
+      "as_of_high": 1254.9000244140625,
+      "as_of_low": 1220.0,
+      "atr": 43.40050680265896,
+      "breakout_26w_session": {
+        "close": 1047.699951171875,
+        "level": 998.7999877929688,
+        "session": "2026-08-26"
+      },
+      "closed_events": [],
+      "post_close_done": null,
+      "prev_close": 1225.800048828125,
+      "prev_highs": [
+        1177.0,
+        1173.0,
+        1186.800048828125,
+        1183.0,
+        1165.5,
+        1214.5,
+        1244.0,
+        1254.9000244140625
+      ],
+      "prev_lows": [
+        1145.0,
+        1135.199951171875,
+        1163.0,
+        1196.199951171875,
+        1220.0
+      ],
+      "prev_volumes": [
+        203295.0,
+        419461.0,
+        251958.0,
+        275062.0,
+        921167.0,
+        302290.0,
+        348282.0,
+        324012.0,
+        275023.0,
+        265415.0,
+        528171.0,
+        1426786.0,
+        391552.0,
+        286790.0,
+        318326.0,
+        173392.0,
+        590722.0,
+        546357.0,
+        386592.0
+      ],
+      "refreshed_on": "2026-12-03",
+      "session_index": 248,
+      "zones": [
+        {
+          "atr_at_birth": 25.110614191521698,
+          "body_frac_at_birth": 0.8023255813953488,
+          "born_index": 178,
+          "born_session": "2026-08-19",
+          "bottom": 850.0999755859375,
+          "clv_at_birth": 0.8023255813953488,
+          "departed": true,
+          "entry": 865.9199349685364,
+          "origin_index": 177,
+          "origin_session": "2026-08-18",
+          "range_atr_at_birth": 1.712423267389391,
+          "rvol_at_birth": 2.9649850695826996,
+          "state": 0,
+          "stop": 846.3333834572093,
+          "tap_bar_index": -1,
+          "tap_session": "",
+          "taps": 0,
+          "top": 861.4000244140625,
+          "width": 11.300048828125
+        },
+        {
+          "atr_at_birth": 30.942376396188187,
+          "body_frac_at_birth": 0.7753182813684308,
+          "born_index": 182,
+          "born_session": "2026-08-25",
+          "bottom": 888.9000244140625,
+          "clv_at_birth": 0.8898725523443316,
+          "departed": true,
+          "entry": 902.339990234375,
+          "origin_index": 180,
+          "origin_session": "2026-08-21",
+          "range_atr_at_birth": 2.9199430072561516,
+          "rvol_at_birth": 5.644534278293546,
+          "state": 0,
+          "stop": 884.2586679546342,
+          "tap_bar_index": -1,
+          "tap_session": "",
+          "taps": 0,
+          "top": 898.5,
+          "width": 9.5999755859375
+        }
+      ],
+      "zones_seen": 2
     },
     "CYIENTDLM": {
       "as_of": "2026-09-28",
