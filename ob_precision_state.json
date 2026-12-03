@@ -805,6 +805,13 @@
       "session": "2026-11-30",
       "tap_number": 0
     },
+    "BAJAJHLDNG|2026-11-30|11900.00|11621.00|tap|tap1": {
+      "kind": "tap",
+      "price": 12002.0,
+      "sent_at": "2026-12-03T13:45:47+05:30",
+      "session": "2026-12-03",
+      "tap_number": 1
+    },
     "BALRAMCHIN|2026-03-04|465.0|458.20001220703125|ob": {
       "kind": "ob",
       "price": null,
@@ -6216,7 +6223,7 @@
     "post_close": "2026-12-02"
   },
   "logic_version": 1,
-  "updated_at": "2026-12-03T11:31:39+05:30",
+  "updated_at": "2026-12-03T13:45:47+05:30",
   "waiting": {
     "360ONE": {
       "added_at": "2026-09-27",
@@ -7199,10 +7206,10 @@
       "breakout_price": 12081.0,
       "exchange_segment": "NSE_EQ",
       "level_26w": 12012.0,
-      "resolved_at": null,
-      "resolved_reason": null,
+      "resolved_at": "2026-12-03",
+      "resolved_reason": "tap 1 on the precision OB",
       "security_id": "305",
-      "status": "waiting",
+      "status": "tapped",
       "symbol": "BAJAJHLDNG",
       "week": "2026-11-30"
     },
