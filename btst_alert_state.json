@@ -1,11 +1,91 @@
 {
-  "date": "2026-12-02",
-  "scan_time": "15:25",
-  "generated_at_ist": "2026-12-02T15:25:37",
+  "date": "2026-12-03",
+  "scan_time": "15:15",
+  "generated_at_ist": "2026-12-03T15:15:33",
   "too_late": false,
   "too_early": false,
-  "top3_actionable": [],
-  "next_anticipated": [],
-  "excluded_locked": [],
+  "top3_actionable": [
+    {
+      "symbol": "QPOWER",
+      "badge": "\ud83d\udd2d Anticipate",
+      "tier": "PRE 7/8",
+      "arm": "ant_above",
+      "pre": 7,
+      "price": 1738.5999755859375,
+      "qty": 57,
+      "invest": 99100.19860839844,
+      "day_ret": 5.369695490056814,
+      "rvol": 1.4218656558620055,
+      "close_pos": 0.964912037591096,
+      "gap_pct": -3.4265303739403628,
+      "prime": ""
+    }
+  ],
+  "next_anticipated": [
+    {
+      "symbol": "CRAFTSMAN",
+      "close": 12397.0,
+      "level": 12210.0,
+      "which": "C+D",
+      "gap_pct": -1.5315315315315314,
+      "side": "above",
+      "pre": 6,
+      "ret_12m": 76.5702891326022,
+      "dist_200dma": 31.831403193059305,
+      "day_ret": 1.815045992115638,
+      "prev_close": 12063.0,
+      "high": 12397.0,
+      "close_pos": 1.0,
+      "rvol": 0.7881174735993526,
+      "vol_today": 41608.0,
+      "vma50": 52794.16,
+      "vma_bars": 50,
+      "atr_pct": 3.3602599707302456,
+      "turnover_cr": 48.253043375,
+      "partial_frac": 1.0,
+      "base_from_high": -2.796132151490738,
+      "ret_3m_prior": 7.719783899629418,
+      "ok": true,
+      "mcap_cr": 31776.29,
+      "rank": 1
+    },
+    {
+      "symbol": "RKFORGE",
+      "close": 818.8499755859375,
+      "level": 804.0,
+      "which": "C+D",
+      "gap_pct": -1.8470118887981966,
+      "side": "above",
+      "pre": 6,
+      "ret_12m": 51.051468818250775,
+      "dist_200dma": 30.336266213634477,
+      "day_ret": 1.720493861607153,
+      "prev_close": 803.5999755859375,
+      "high": 819.35,
+      "close_pos": 0.9674251196050474,
+      "rvol": 0.622955930804197,
+      "vol_today": 570009.0,
+      "vma50": 915006.94,
+      "vma_bars": 50,
+      "atr_pct": 3.09013648973181,
+      "turnover_cr": 74.45691170318787,
+      "partial_frac": 1.0,
+      "base_from_high": -2.2859980873078833,
+      "ret_3m_prior": 8.068854487619049,
+      "ok": true,
+      "mcap_cr": 14240.8,
+      "rank": 2
+    }
+  ],
+  "excluded_locked": [
+    [
+      "CRAFTSMAN",
+      "Locked at Upper Circuit +2%"
+    ],
+    [
+      "RKFORGE",
+      "Locked at Upper Circuit +2%"
+    ]
+  ],
   "enterable": true
 }
