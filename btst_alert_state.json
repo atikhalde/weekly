@@ -1,106 +1,11 @@
 {
   "date": "2026-12-03",
-  "scan_time": "15:20",
-  "generated_at_ist": "2026-12-03T15:20:31",
+  "scan_time": "15:25",
+  "generated_at_ist": "2026-12-03T15:25:26",
   "too_late": false,
   "too_early": false,
-  "top3_actionable": [
-    {
-      "symbol": "QPOWER",
-      "badge": "\ud83d\udd2d Anticipate",
-      "tier": "PRE 7/8",
-      "arm": "ant_above",
-      "pre": 7,
-      "price": 1740.699951171875,
-      "qty": 57,
-      "invest": 99219.89721679688,
-      "day_ret": 5.496966737689402,
-      "rvol": 1.497308652396858,
-      "close_pos": 0.9104757462621506,
-      "gap_pct": -3.5514545610871506,
-      "prime": ""
-    },
-    {
-      "symbol": "CRAFTSMAN",
-      "badge": "\ud83d\udd2d Anticipate",
-      "tier": "PRE 6/8",
-      "arm": "ant_above",
-      "pre": 6,
-      "price": 12436.0,
-      "qty": 8,
-      "invest": 99488.0,
-      "day_ret": 2.1353482260183965,
-      "rvol": 0.818613270861777,
-      "close_pos": 0.9587020648967551,
-      "gap_pct": -1.8509418509418512,
-      "prime": ""
-    }
-  ],
-  "next_anticipated": [
-    {
-      "symbol": "RKFORGE",
-      "close": 819.2999877929688,
-      "level": 804.0,
-      "which": "C+D",
-      "gap_pct": -1.9029835563393969,
-      "side": "above",
-      "pre": 6,
-      "ret_12m": 51.13448158845888,
-      "dist_200dma": 30.407427566496903,
-      "day_ret": 1.7763959991265565,
-      "prev_close": 803.5999755859375,
-      "high": 819.85,
-      "close_pos": 0.9652989143828851,
-      "rvol": 0.639260725170019,
-      "vol_today": 584928.0,
-      "vma50": 915006.94,
-      "vma_bars": 50,
-      "atr_pct": 3.092798310142099,
-      "turnover_cr": 74.51930994081786,
-      "partial_frac": 1.0,
-      "base_from_high": -2.2859980873078833,
-      "ret_3m_prior": 8.068854487619049,
-      "ok": true,
-      "mcap_cr": 14240.8,
-      "rank": 2
-    },
-    {
-      "symbol": "HONASA",
-      "close": 550.0,
-      "level": 554.9500122070312,
-      "which": "C",
-      "gap_pct": 0.8919744297950541,
-      "side": "below",
-      "pre": 6,
-      "ret_12m": 86.4090909184938,
-      "dist_200dma": 33.1218712775043,
-      "day_ret": 2.012422348998144,
-      "prev_close": 538.9000244140625,
-      "high": 550.0,
-      "close_pos": 1.0,
-      "rvol": 0.6128209276110019,
-      "vol_today": 1314679.0,
-      "vma50": 2145290.64,
-      "vma_bars": 50,
-      "atr_pct": 3.500000792664367,
-      "turnover_cr": 103.91933659938034,
-      "partial_frac": 1.0,
-      "base_from_high": -2.8921501828855,
-      "ret_3m_prior": 12.060725983303477,
-      "ok": true,
-      "mcap_cr": 17357.51,
-      "rank": 4
-    }
-  ],
-  "excluded_locked": [
-    [
-      "RKFORGE",
-      "Locked at Upper Circuit +2%"
-    ],
-    [
-      "HONASA",
-      "Locked at Upper Circuit +2%"
-    ]
-  ],
+  "top3_actionable": [],
+  "next_anticipated": [],
+  "excluded_locked": [],
   "enterable": true
 }
