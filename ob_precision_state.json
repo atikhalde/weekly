@@ -6216,7 +6216,7 @@
     "post_close": "2026-12-02"
   },
   "logic_version": 1,
-  "updated_at": "2026-12-03T10:15:36+05:30",
+  "updated_at": "2026-12-03T11:31:39+05:30",
   "waiting": {
     "360ONE": {
       "added_at": "2026-09-27",
@@ -6713,6 +6713,24 @@
       "status": "waiting",
       "symbol": "ANTHEM",
       "week": "2026-08-24"
+    },
+    "ANURAS": {
+      "added_at": "2026-12-03",
+      "breakout_26w_session": {
+        "close": 1368.800048828125,
+        "level": 1368.699951171875,
+        "session": "2026-12-03"
+      },
+      "breakout_bar": "2026-12-03T11:25+05:30",
+      "breakout_price": 1371.5999755859375,
+      "exchange_segment": "NSE_EQ",
+      "level_26w": 1368.699951171875,
+      "resolved_at": null,
+      "resolved_reason": null,
+      "security_id": "2829",
+      "status": "waiting",
+      "symbol": "ANURAS",
+      "week": "2026-11-30"
     },
     "APARINDS": {
       "added_at": "2026-09-27",
@@ -16688,6 +16706,85 @@
         }
       ],
       "zones_seen": 4
+    },
+    "ANURAS": {
+      "as_of": "2026-12-01",
+      "as_of_close": 1353.0999755859375,
+      "as_of_high": 1368.0,
+      "as_of_low": 1343.5999755859375,
+      "atr": 33.52017442996784,
+      "breakout_26w_session": {
+        "close": 1368.800048828125,
+        "level": 1368.699951171875,
+        "session": "2026-12-03"
+      },
+      "closed_events": [],
+      "post_close_done": null,
+      "prev_close": 1353.0999755859375,
+      "prev_highs": [
+        1330.0,
+        1339.5,
+        1337.699951171875,
+        1325.300048828125,
+        1328.0,
+        1326.0,
+        1365.5999755859375,
+        1368.0
+      ],
+      "prev_lows": [
+        1263.699951171875,
+        1305.0,
+        1315.0,
+        1320.300048828125,
+        1343.5999755859375
+      ],
+      "prev_volumes": [
+        205464.0,
+        218508.0,
+        301091.0,
+        314470.0,
+        981754.0,
+        942090.0,
+        640968.0,
+        1738981.0,
+        710482.0,
+        617718.0,
+        403922.0,
+        509301.0,
+        440242.0,
+        460334.0,
+        688627.0,
+        293178.0,
+        168391.0,
+        602996.0,
+        270986.0
+      ],
+      "refreshed_on": "2026-12-03",
+      "session_index": 248,
+      "zones": [
+        {
+          "atr_at_birth": 38.36435149740605,
+          "body_frac_at_birth": 0.9409448676990582,
+          "born_index": 237,
+          "born_session": "2026-11-13",
+          "bottom": 1184.4000244140625,
+          "clv_at_birth": 0.9468501406332038,
+          "departed": true,
+          "entry": 1202.039990234375,
+          "origin_index": 236,
+          "origin_session": "2026-11-12",
+          "range_atr_at_birth": 2.6482912292367837,
+          "rvol_at_birth": 3.3093524769127804,
+          "state": 0,
+          "stop": 1178.6453716894516,
+          "tap_bar_index": -1,
+          "tap_session": "",
+          "taps": 0,
+          "top": 1197.0,
+          "width": 12.5999755859375
+        }
+      ],
+      "zones_seen": 1
     },
     "APARINDS": {
       "as_of": "2026-09-28",
