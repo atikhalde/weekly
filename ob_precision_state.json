@@ -5250,6 +5250,13 @@
       "session": "2026-11-11",
       "tap_number": 0
     },
+    "SUDARSCHEM|2026-11-11|1060.00|1036.15|tap|tap1": {
+      "kind": "tap",
+      "price": 1092.0,
+      "sent_at": "2026-12-04T10:15:39+05:30",
+      "session": "2026-12-04",
+      "tap_number": 1
+    },
     "SUNDRMFAST|2026-06-25|892.0|870.2000122070312|ob": {
       "kind": "ob",
       "price": null,
@@ -6223,7 +6230,7 @@
     "post_close": "2026-12-03"
   },
   "logic_version": 1,
-  "updated_at": "2026-12-04T09:21:30+05:30",
+  "updated_at": "2026-12-04T10:15:39+05:30",
   "waiting": {
     "360ONE": {
       "added_at": "2026-09-27",
@@ -8942,6 +8949,24 @@
       "status": "tapped",
       "symbol": "HNDFDS",
       "week": "2026-08-17"
+    },
+    "HONASA": {
+      "added_at": "2026-12-04",
+      "breakout_26w_session": {
+        "close": 446.45001220703125,
+        "level": 438.3500061035156,
+        "session": "2026-06-29"
+      },
+      "breakout_bar": "2026-12-04T09:55+05:30",
+      "breakout_price": 557.9500122070312,
+      "exchange_segment": "NSE_EQ",
+      "level_26w": 554.9500122070312,
+      "resolved_at": null,
+      "resolved_reason": null,
+      "security_id": "19813",
+      "status": "waiting",
+      "symbol": "HONASA",
+      "week": "2026-11-30"
     },
     "ICICIBANK": {
       "added_at": "2026-11-05",
@@ -12338,10 +12363,10 @@
       "breakout_price": 1169.0,
       "exchange_segment": "NSE_EQ",
       "level_26w": null,
-      "resolved_at": null,
-      "resolved_reason": null,
+      "resolved_at": "2026-12-04",
+      "resolved_reason": "tap 1 on the precision OB",
       "security_id": "3327",
-      "status": "waiting",
+      "status": "tapped",
       "symbol": "SUDARSCHEM",
       "week": "2026-08-17"
     },
@@ -31093,6 +31118,106 @@
           "taps": 2,
           "top": 595.2999877929688,
           "width": 8.29998779296875
+        }
+      ],
+      "zones_seen": 2
+    },
+    "HONASA": {
+      "as_of": "2026-12-02",
+      "as_of_close": 538.9000244140625,
+      "as_of_high": 543.0,
+      "as_of_low": 523.7000122070312,
+      "atr": 19.031828483615783,
+      "breakout_26w_session": {
+        "close": 446.45001220703125,
+        "level": 438.3500061035156,
+        "session": "2026-06-29"
+      },
+      "closed_events": [],
+      "post_close_done": null,
+      "prev_close": 538.9000244140625,
+      "prev_highs": [
+        532.2999877929688,
+        543.0,
+        554.9500122070312,
+        541.0,
+        534.9000244140625,
+        538.2999877929688,
+        533.9000244140625,
+        543.0
+      ],
+      "prev_lows": [
+        523.7999877929688,
+        507.75,
+        515.0999755859375,
+        521.0,
+        523.7000122070312
+      ],
+      "prev_volumes": [
+        724796.0,
+        1147489.0,
+        3664224.0,
+        6465600.0,
+        1262525.0,
+        1577013.0,
+        3023112.0,
+        1379775.0,
+        2580356.0,
+        4031424.0,
+        991046.0,
+        1229790.0,
+        2954674.0,
+        1612565.0,
+        654272.0,
+        1014729.0,
+        2644699.0,
+        755464.0,
+        1813454.0
+      ],
+      "refreshed_on": "2026-12-04",
+      "session_index": 248,
+      "zones": [
+        {
+          "atr_at_birth": 16.393646640630553,
+          "body_frac_at_birth": 0.7972571386038203,
+          "born_index": 141,
+          "born_session": "2026-06-29",
+          "bottom": 415.54998779296875,
+          "clv_at_birth": 0.9222564407930851,
+          "departed": true,
+          "entry": 422.3399963378906,
+          "origin_index": 140,
+          "origin_session": "2026-06-25",
+          "range_atr_at_birth": 2.00077435557725,
+          "rvol_at_birth": 2.911234258367148,
+          "state": 0,
+          "stop": 413.0909407968742,
+          "tap_bar_index": 223,
+          "tap_session": "2026-10-26",
+          "taps": 2,
+          "top": 420.3999938964844,
+          "width": 4.850006103515625
+        },
+        {
+          "atr_at_birth": 18.812475965604182,
+          "body_frac_at_birth": 0.6858405227416661,
+          "born_index": 238,
+          "born_session": "2026-11-17",
+          "bottom": 492.0,
+          "clv_at_birth": 0.7256632507693533,
+          "departed": true,
+          "entry": 508.69995414902735,
+          "origin_index": 237,
+          "origin_session": "2026-11-16",
+          "range_atr_at_birth": 1.2013307628850332,
+          "rvol_at_birth": 1.8047285267197435,
+          "state": 1,
+          "stop": 489.1781286051594,
+          "tap_bar_index": 245,
+          "tap_session": "2026-11-27",
+          "taps": 1,
+          "top": 504.75,
+          "width": 12.75
         }
       ],
       "zones_seen": 2
