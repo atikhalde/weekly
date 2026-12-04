@@ -1,0 +1,57 @@
+{
+  "date": "2026-12-04",
+  "scan_time": "15:15",
+  "generated_at_ist": "2026-12-04T15:15:36",
+  "too_late": false,
+  "too_early": false,
+  "top3_actionable": [
+    {
+      "symbol": "WOCKPHARMA",
+      "badge": "\ud83d\udd2d Anticipate",
+      "tier": "PRE 6/8",
+      "arm": "ant_below",
+      "pre": 6,
+      "price": 2407.199951171875,
+      "qty": 41,
+      "invest": 98695.19799804688,
+      "day_ret": 1.5439066906227872,
+      "rvol": 0.5769617059247285,
+      "close_pos": 0.9594195822010869,
+      "gap_pct": 0.6233784977858221,
+      "prime": "\u2b50 Prime #1"
+    },
+    {
+      "symbol": "RATNAVEER",
+      "badge": "\ud83d\udd2d Anticipate",
+      "tier": "PRE 7/8",
+      "arm": "ant_above",
+      "pre": 7,
+      "price": 479.6000061035156,
+      "qty": 208,
+      "invest": 99756.80126953125,
+      "day_ret": 5.002738063167067,
+      "rvol": 0.9865415700294942,
+      "close_pos": 0.918465398053023,
+      "gap_pct": -7.08942716697459,
+      "prime": ""
+    },
+    {
+      "symbol": "EIMCOELECO",
+      "badge": "\ud83d\udd2d Anticipate",
+      "tier": "PRE 6/8",
+      "arm": "ant_above",
+      "pre": 6,
+      "price": 2877.699951171875,
+      "qty": 34,
+      "invest": 97841.79833984375,
+      "day_ret": 4.605596189453842,
+      "rvol": 0.36357678046526526,
+      "close_pos": 0.9362925537179566,
+      "gap_pct": -5.025545663207117,
+      "prime": ""
+    }
+  ],
+  "next_anticipated": [],
+  "excluded_locked": [],
+  "enterable": true
+}
