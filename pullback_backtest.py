@@ -117,7 +117,7 @@ class PullbackParams:
     require_52w: bool = False               # require breakout near/above 52W high (within 1.5-2%)
     min_brk_rvol: float = 0.0               # min breakout day volume / 20d avg volume
     max_brk_ext_pct: float = 100.0          # cap overextended climax breakouts above 26W level
-    min_market_breadth_pct: float = 0.0     # causal % of universe with Close > EMA50 (V2: 48.0)
+    min_market_breadth_pct: float = 0.0     # causal % of pure-equity universe with Close > EMA50 (V2: 42.0)
     min_atr_pct: float = 0.0                # min ATR14 / Entry % (V2: 2.3%)
     max_atr_pct: float = 100.0              # max ATR14 / Entry % (V2: 5.5%)
 
@@ -168,7 +168,7 @@ class PullbackParams:
                 min_turn_vol_ratio=0.85,
                 require_52w=True,
                 min_brk_rvol=0.0,
-                min_market_breadth_pct=48.0,
+                min_market_breadth_pct=42.0,
                 min_atr_pct=2.3,
                 max_atr_pct=5.5,
                 stop_mode="tight_struct",
@@ -194,6 +194,7 @@ class PullbackParams:
                 base.chandelier_atr_mult = 3.6
             elif p == "v2_active":
                 base.min_turn_vol_ratio = 0.70
+                base.min_market_breadth_pct = 38.0
                 base.max_risk_pct = 7.0
             return base
         raise ValueError(f"Unknown preset: {preset!r} (expected one of {PRESET_CHOICES})")
@@ -1120,7 +1121,8 @@ def norm_key(sym: str) -> str:
 
 
 def load_daily_csv(path: Path, since: str = "2019-06-01",
-                   allowed_series: tuple[str, ...] | None = ("EQ", "BE")) -> pd.DataFrame | None:
+                   allowed_series: tuple[str, ...] | None = ("EQ", "BE"),
+                   until: str | None = None) -> pd.DataFrame | None:
     """Read either eod2 CSV (`Date,Open,High,Low,Close,Volume,Series`) or
     bhavcopy cache CSV (`datetime,open,high,low,close,volume`)."""
     try:
@@ -1156,6 +1158,8 @@ def load_daily_csv(path: Path, since: str = "2019-06-01",
     out = out[(out["high"] > 0) & (out["close"] > 0)]
     if since:
         out = out[out["datetime"] >= pd.Timestamp(since)]
+    if until:
+        out = out[out["datetime"] <= pd.Timestamp(until)]
     out = out.sort_values("datetime").drop_duplicates(subset=["datetime"], keep="last").reset_index(drop=True)
     return out if len(out) >= 260 else None
 
@@ -1187,34 +1191,53 @@ _WORKER_CTX: dict[str, Any] = {}
 
 def _init_worker(strategy_cfg: Strategy, breakout_mode: str, start_iso: str,
                  cooldown_weeks: int, since_iso: str,
-                 series: tuple[str, ...] | None, mcaps: dict[str, float]) -> None:
+                 series: tuple[str, ...] | None, mcaps: dict[str, float],
+                 end_iso: str | None = None) -> None:
     _WORKER_CTX["strategy_cfg"] = strategy_cfg
     _WORKER_CTX["breakout_mode"] = breakout_mode
     _WORKER_CTX["start_date"] = date.fromisoformat(start_iso)
     _WORKER_CTX["cooldown_weeks"] = cooldown_weeks
     _WORKER_CTX["since_iso"] = since_iso
+    _WORKER_CTX["end_iso"] = end_iso
     _WORKER_CTX["series"] = series
     _WORKER_CTX["mcaps"] = mcaps
+    _WORKER_CTX["mcaps_norm"] = {norm_key(k): v for k, v in mcaps.items()}
 
 
 def _scan_one_file(path_str: str) -> tuple[str, str, list[BreakoutEvent], list[str], np.ndarray | None]:
     path = Path(path_str)
     sym = path.stem.upper()
+    nkey = norm_key(sym)
     strategy_cfg: Strategy = _WORKER_CTX["strategy_cfg"]
     mcaps: dict[str, float] = _WORKER_CTX["mcaps"]
-    cap = mcaps.get(sym)
+    mcaps_norm: dict[str, float] = _WORKER_CTX.get("mcaps_norm") or {}
+    cap = mcaps.get(sym) if sym in mcaps else mcaps_norm.get(nkey)
     if strategy_cfg.use_mcap and cap is not None:
         margin = 1.0 - float(getattr(strategy_cfg, "mcap_margin_pct", 0.0) or 0.0) / 100.0
         if not (cap > strategy_cfg.min_mcap * margin):
             return sym, path_str, [], [], None
-    daily = load_daily_csv(path, since=_WORKER_CTX["since_iso"], allowed_series=_WORKER_CTX["series"])
+    daily = load_daily_csv(
+        path,
+        since=_WORKER_CTX["since_iso"],
+        allowed_series=_WORKER_CTX["series"],
+        until=_WORKER_CTX.get("end_iso"),
+    )
     if daily is None:
         return sym, path_str, [], [], None
 
-    c = daily["close"].to_numpy(dtype=float)
-    ema50 = pd.Series(c).ewm(span=50, adjust=False).mean().to_numpy(dtype=float)
-    above50 = c > ema50
-    dates = [pd.Timestamp(ts).strftime("%Y-%m-%d") for ts in daily["datetime"]]
+    # Keep delisted equities (`cap is None`) in breakout enumeration so survivorship
+    # bias remains strictly zero, while excluding unmapped debt/liquid/index ETFs from
+    # cross-sectional `breadth_by_date` so backtest breadth matches live pure-equity
+    # `weekly_snapshot.csv` (`exclude_etf=True`) 1-for-1.
+    include_in_breadth = (not mcaps) or (cap is not None)
+    if include_in_breadth:
+        c = daily["close"].to_numpy(dtype=float)
+        ema50 = pd.Series(c).ewm(span=50, adjust=False).mean().to_numpy(dtype=float)
+        above50: np.ndarray | None = c > ema50
+        dates = [pd.Timestamp(ts).strftime("%Y-%m-%d") for ts in daily["datetime"]]
+    else:
+        above50 = None
+        dates = []
 
     bmode = _WORKER_CTX["breakout_mode"]
     if bmode == "scanner":
@@ -1551,7 +1574,7 @@ def _v2_waterfall_configs(cost_pct: float = 0.22) -> list[tuple[str, PullbackPar
     v1_k23 = PullbackParams.from_preset("v1")
     v1_k23.round_trip_cost_pct = cost_pct
 
-    s2_b50 = PullbackParams(**{**asdict(v1_k23), "min_market_breadth_pct": 48.0, "max_pullback_atr": 1.8, "max_pb_vol_ratio": 0.85})
+    s2_b50 = PullbackParams(**{**asdict(v1_k23), "min_market_breadth_pct": 42.0, "max_pullback_atr": 1.8, "max_pb_vol_ratio": 0.85})
     s3_52w = PullbackParams(**{**asdict(s2_b50), "require_52w": True, "min_atr_pct": 2.3, "max_atr_pct": 5.5})
     s4_tvr = PullbackParams(**{**asdict(s3_52w), "min_turn_vol_ratio": 0.85})
     s5_sl = PullbackParams(**{
@@ -1569,7 +1592,7 @@ def _v2_waterfall_configs(cost_pct: float = 0.22) -> list[tuple[str, PullbackPar
     return [
         ("S0. V1 Report Baseline (k=2..5, 2ATR SL, 3R TP)", v1_k25),
         ("S1. Drop Dead Candles +4,+5 -> k in (2,3) Only", v1_k23),
-        ("S2. + Market Breadth Regime (Universe >EMA50 >=48%)", s2_b50),
+        ("S2. + Market Breadth Regime (Equities >EMA50 >=42%)", s2_b50),
         ("S3. + True 52W High + Goldilocks ATR% [2.3%, 5.5%]", s3_52w),
         ("S4. + Turn Candle Volume Expansion (V_turn >= 0.85x V_pb)", s4_tvr),
         ("S5. + Smart Small-Loss SL (TightStruct+PBClose+12dStall)", s5_sl),
@@ -1838,6 +1861,7 @@ def main(argv: list[str] | None = None) -> int:
                     help="Comma-separated symbols to print bar-by-bar cycle & pullback diagnostics")
     ap.add_argument("--limit", type=int, default=0, help="Cap number of CSV files replayed")
     ap.add_argument("--start", default="2021-01-01", help="First breakout session date (YYYY-MM-DD)")
+    ap.add_argument("--end", default=None, help="Last session date included in replay (YYYY-MM-DD)")
     ap.add_argument("--warmup-days", type=int, default=600,
                     help="History loaded before --start for 52W/EMA50/MACD warmup")
     ap.add_argument("--series", default="EQ,BE", help="Allowed NSE series in eod2 CSVs")
@@ -1925,6 +1949,7 @@ def main(argv: list[str] | None = None) -> int:
             setattr(params, k_field, val)
 
     start_date = date.fromisoformat(args.start)
+    end_iso = date.fromisoformat(args.end).isoformat() if args.end else None
     since_iso = (start_date - timedelta(days=args.warmup_days)).isoformat()
     series = tuple(s.strip().upper() for s in args.series.split(",") if s.strip()) or None
     cooldown = cfg.runtime.breakout_cooldown_weeks
@@ -1940,7 +1965,7 @@ def main(argv: list[str] | None = None) -> int:
             if p is None:
                 print(f"{sym}: CSV not found in {data_dir}")
                 continue
-            daily = load_daily_csv(p, since=since_iso, allowed_series=series)
+            daily = load_daily_csv(p, since=since_iso, allowed_series=series, until=end_iso)
             if daily is None:
                 print(f"{sym}: insufficient history")
                 continue
@@ -1957,6 +1982,8 @@ def main(argv: list[str] | None = None) -> int:
         loaded: list[tuple[str, pd.DataFrame, list[BreakoutEvent]]] = []
         for sym in targets:
             daily = load_yahoo_daily(sym)
+            if end_iso and not daily.empty:
+                daily = daily[daily["datetime"] <= pd.Timestamp(end_iso)].reset_index(drop=True)
             if daily.empty:
                 print(f"{sym}: no Yahoo data")
                 continue
@@ -2012,7 +2039,7 @@ def main(argv: list[str] | None = None) -> int:
         initializer=_init_worker,
         initargs=(
             cfg.strategy, params.breakout_mode, start_date.isoformat(), cooldown,
-            since_iso, series, mcaps,
+            since_iso, series, mcaps, end_iso,
         ),
     ) as pool:
         for sym, path_str, evs, dates, above50 in pool.map(
@@ -2029,7 +2056,7 @@ def main(argv: list[str] | None = None) -> int:
     loaded = []
     all_trades = []
     for sym, path_str, evs in sym_event_paths:
-        df = load_daily_csv(Path(path_str), since=since_iso, allowed_series=series)
+        df = load_daily_csv(Path(path_str), since=since_iso, allowed_series=series, until=end_iso)
         if df is None:
             continue
         loaded.append((sym, df, evs))

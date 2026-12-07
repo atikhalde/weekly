@@ -89,14 +89,14 @@ Replayed across `3,798` symbols → `4,951` live-scanner 26W breakout cycles (`2
 Auditing the initial V1 workflow run (`N = 454` closed + `8` active, `Win = 37.0%`, `Exp = +2.74% / +0.38R`, `PF = 1.60`, 5-Slot `MaxDD = -26.8%`) uncovered five specific root causes of low win rate, oversized losses, and capped multi-baggers:
 
 1. **Late Pullback Decay (`Candle +4/+5`):** Extending `entry_bars` beyond `+3` added `n = 62` late trades where `Candle +4` (`n = 48`) had **negative expectancy (`-0.06%`, OOS `PF = 0.64`)**. Genuine institutional flags resolve on **Candle `+2` or `+3`**.
-2. **Unfiltered Weak Market Regimes (`Breadth < 48%`):** Trading breakouts when `< 48%` of the active NSE universe was above its 50-day EMA produced a **`15.2%` win rate (`PF = 0.51`)** and drove the entire `2025` smallcap drawdown (`-20.7%`).
+2. **Unfiltered Weak Market Regimes (`Pure-Equity Breadth < 42%`):** Trading breakouts when `< 42%` of the `mcap >= 950 Cr` pure-equity NSE universe was above its 50-day EMA produced negative expectancy and drove the `2025` smallcap drawdown (`-20.7%`).
 3. **Muted Turn-Candle Sponsorship (`TurnVol < 0.85x PB_Vol`):** Green turn candles whose volume failed to re-expand to at least **`0.85x`** of the pullback's mean volume were dead-cat bounces (**OOS `PF = 0.57`** vs **`1.57`** when `TurnVol >= 0.90x`).
 4. **Wide `2.0x ATR` Stops (`AvgLoss = -7.27%`, Worst `-14.01%`):** `53.5%` of all losses exceeded `-5%`, and **`57.3%` of losers rallied `>= +3%` first** before round-tripping into wide stops.
 5. **Fixed `3.0R` Target Ceiling + Breakeven Choke:** Capping exits at `3.0R` cut off institutional super-runners (`+40%` to `+73%`), while moving stops to `0.0R` breakeven at `+1.0R` **destroyed win rate (`37% -> 23.3%`)** on normal retests of the breakout zone.
 
 ### 4.2 V2 Architecture: Solving High Win Rate + Big Winners + Small Loss Simultaneously
 `PullbackParams.from_preset("v2")` (now the CLI & GitHub Actions default) combines three orthogonal upgrades:
-- **4-Pillar Entry Conviction Gate:** `entry_bars=(2, 3)` (`impulse_ext=0`) + **Market Breadth (`% Universe > EMA50`) `>= 48%`** + **True 52W High (`require_52w=True`)** + **Turn Volume Expansion (`V_turn >= 0.85x mean(V_pb)`)** + **Goldilocks Volatility (`ATR% in [2.3%, 5.5%]`)**.
+- **4-Pillar Entry Conviction Gate:** `entry_bars=(2, 3)` (`impulse_ext=0`) + **Pure-Equity Market Breadth (`% Equities > EMA50`) `>= 42%`** + **True 52W High (`require_52w=True`)** + **Turn Volume Expansion (`V_turn >= 0.85x mean(V_pb)`)** + **Goldilocks Volatility (`ATR% in [2.3%, 5.5%]`)**.
 - **Smart Small-Loss Control (`stop_mode="tight_struct"`):** Structural stop `max(Entry - 1.75*ATR14, min_pb_low - 0.35*ATR14)` floored at `0.90*ATR14` with hard **`max_risk_pct <= 6.5%`**, early **`Close < min_pb_low`** exit (before `+1.25R`), and **`12-day` momentum stall exit** (`MFE < +0.60R` & `Close < Entry, EMA20`).
 - **Two-Tranche Asymmetric Chandelier Runner:** Scales **`35%` at `+1.40R`** while setting the **`65%` runner stop at `-0.50R`** (never choking at `0.0R` breakeven!), then trails the **`65%` runner uncapped** via **`Chandelier High - 3.8 * ATR14`** once `MFE >= +2.0R` (`120`-session cap).
 
@@ -106,13 +106,13 @@ Auditing the initial V1 workflow run (`N = 454` closed + `8` active, `Win = 37.0
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | **S0** | **V1 Report Baseline** (`k=2..5`, `2.0x ATR` SL, `3.0R` TP) | 454 | 8 | 37.0% | +2.74% | +0.38R | -7.27% | -14.0% | 7.5% | 1.60 | +4.38% | +1.18% |
 | **S1** | Restrict to **Candles `+2, +3`** (`impulse_ext=0`) | 392 | 7 | 37.8% | +3.07% | +0.40R | -7.21% | -14.0% | 8.2% | 1.68 | +5.14% | +1.17% |
-| **S2** | `+` **Market Breadth (`>EMA50 >= 48%`)** | 385 | 5 | 40.0% | +3.66% | +0.49R | -7.09% | -11.6% | 8.6% | 1.86 | +5.74% | +1.62% |
-| **S3** | `+` **True 52W High + ATR% `[2.3%, 5.5%]`** | 220 | 5 | 43.6% | +4.88% | +0.65R | -7.89% | -11.2% | 11.8% | 2.10 | +6.96% | +2.83% |
-| **S4** | `+` **Turn Volume Expansion (`V_turn >= 0.85x V_pb`)** | 118 | 5 | 43.2% | +4.25% | +0.62R | -7.84% | -11.2% | 6.8% | 1.95 | +5.37% | +3.09% |
-| **S5** | `+` **Smart Small-Loss SL** (`TightStruct + PBClose + 12d Stall`) | 93 | 4 | 41.9% | +2.89% | +0.63R | **-4.83%** | **-6.7%** | 0.0% | 2.03 | +3.25% | +2.55% |
-| **S6a** | **`v2_single`** (`1-Lot Uncapped Chandelier 3.6x ATR`) | 93 | 4 | 41.9% | **+6.13%** | **+1.39R** | **-4.21%** | **-6.7%** | 12.9% | **3.51** | +8.61% | **+3.71%** |
-| **S6b** | **`v2` Default** (`35%@+1.4R [SL->-0.5R] + 65% Chand 3.8x`) | **93** | **4** | **60.2%** | **+5.61%** | **+1.24R** | **-4.66%** | **-6.7%** | **14.0%** | **4.02** | **+7.69%** | **+3.57%** |
-| **S6c** | **`v2_active`** (`TurnVol >= 0.70x`, `MaxRisk <= 7.0%`) | 137 | 4 | 53.3% | +3.93% | +0.89R | -4.90% | -7.0% | 10.9% | 2.72 | +6.44% | +1.59% |
+| **S2** | `+` **Pure-Equity Breadth (`>EMA50 >= 42%`)** | 391 | 5 | 40.2% | +3.65% | +0.49R | -7.18% | -11.6% | 9.0% | 1.85 | +5.58% | +1.67% |
+| **S3** | `+` **True 52W High + ATR% `[2.3%, 5.5%]`** | 226 | 5 | 42.5% | +4.57% | +0.61R | -7.96% | -11.2% | 11.9% | 2.00 | +6.57% | +2.52% |
+| **S4** | `+` **Turn Volume Expansion (`V_turn >= 0.85x V_pb`)** | 121 | 5 | 41.3% | +3.71% | +0.55R | -7.94% | -11.2% | 6.6% | 1.80 | +4.62% | +2.71% |
+| **S5** | `+` **Smart Small-Loss SL** (`TightStruct + PBClose + 12d Stall`) | 93 | 4 | 41.9% | +2.91% | +0.63R | **-4.80%** | **-6.7%** | 0.0% | 2.05 | +3.25% | +2.58% |
+| **S6a** | **`v2_single`** (`1-Lot Uncapped Chandelier 3.6x ATR`) | 93 | 4 | 41.9% | **+6.15%** | **+1.39R** | **-4.18%** | **-6.7%** | 12.9% | **3.53** | +8.61% | **+3.74%** |
+| **S6b** | **`v2` Default** (`35%@+1.4R [SL->-0.5R] + 65% Chand 3.8x`) | **93** | **4** | **60.2%** | **+5.63%** | **+1.24R** | **-4.62%** | **-6.7%** | **14.0%** | **4.06** | **+7.69%** | **+3.61%** |
+| **S6c** | **`v2_active`** (`TurnVol >= 0.70x`, `Breadth >= 38%`, `MaxRisk <= 7.0%`) | 145 | 4 | 52.4% | +3.60% | +0.81R | -4.82% | -7.0% | 10.3% | 2.57 | +6.09% | +1.33% |
 
 - **Compounded 5-Slot Swing Portfolio (`Rs 5,00,000` initial capital):**
   - **Equal-Slot (`5 x Rs 1L`):** `Rs 11,74,712` (**`+16.1%` CAGR**, **`-7.0%` MaxDD**, **Calmar `2.30`** vs V1's `-26.8%` MaxDD / `0.77` Calmar).
@@ -123,7 +123,7 @@ Auditing the initial V1 workflow run (`N = 454` closed + `8` active, `Win = 37.0
 ## 5. Using the Backtest Engine & Optimization PDF Report (`pullback_backtest.py` / `pullback_backtest_pdf.py`)
 
 Every backtest run automatically builds a Landscape-A4 **Optimization & Trade Register PDF Report** (`--pdf-out pullback_backtest_report.pdf`, disable with `--no-pdf`) containing:
-1. **Portfolio KPIs, Big-Winner & Small-Loss Dashboard** — Win Rate (`60.2%`), Break-Even Win Rate (`27.3%`), Edge (`+32.9 pts`), Net Expectancy (`+5.61% / +1.24R`), Big Winners (`>=+15%` / `>=+25%`), Small-Loss Control (`AvgLoss%`, `Worst%`, `<=-5%`), Profit Factor (`4.02`), Sharpe (`1.70`), Sortino (`7.50`), and Dual Equity Curves (Equal-Slot + Risk-Normalized).
+1. **Portfolio KPIs, Big-Winner & Small-Loss Dashboard** — Win Rate (`60.2%`), Break-Even Win Rate (`27.3%`), Edge (`+32.9 pts`), Net Expectancy (`+5.63% / +1.24R`), Big Winners (`>=+15%` / `>=+25%`), Small-Loss Control (`AvgLoss%`, `Worst%`, `<=-5%`), Profit Factor (`4.06`), Sharpe (`1.70`), Sortino (`7.50`), and Dual Equity Curves (Equal-Slot + Risk-Normalized).
 2. **V1 -> V2 Waterfall & Exact Bar-by-Bar Optimization Grids** — 9-Step Waterfall Attribution Table & Chart, 8-Row Entry × Stop × Conviction Ablation Matrix, Take-Profit & Asymmetric Chandelier Runner Sweep, Stop-Loss & Small-Loss Protection Sweep, Runner-Stop vs Breakeven Sensitivity, and Pullback Candle-Window Sweep.
 3. **Entry Filter Threshold Toolkit** — Multi-slice optimization tables across Candle `+2` vs `+3`, Turn Candle `CLV`, Pullback Depth in `ATR14`, 26W Undercut `%`, Pullback Volume Dry-Up, **Turn-Candle Volume Expansion**, Breakout `RVOL`, **Market Breadth (`>EMA50`)**, `52W High`, `ATR%`, and Market-Cap tiers.
 4. **Temporal Stability, Excursions & Complete Trade Register** — Year-by-Year (`IS <= 2023` vs `OOS >= 2024`), Monthly PnL chart, Exit-Reason & Holding-Period breakdowns, `+1d..+20d` forward returns, MFE/MAE quantiles (`%` & `R`), Active/Open setups at cutoff (with exact Entry, SL & `TP1` Rupee levels), Top 12 Winners/Losers (showing both Runner% and Blended Net%), Symbol Leaderboard, and the **100% Complete Chronological Trade Register**.
@@ -155,7 +155,7 @@ pytest test_pullback_entry_alert.py test_pullback_backtest.py -v
 
 1. **`15:16 IST` Intraday Pre-Close Pass (`--mode intraday`):**
    - Queries one bulk OHLC quote across recent Stage-1 26W breakouts in `state.json`.
-   - When a stock on **Candle `+2` or `+3`** is forming a qualifying V2 Turn Candle (passing all 4 pillars including live NSE `% > EMA50 >= 48%`), sends **`⚡ V2 PULLBACK TURN FORMING`** to Telegram **14 minutes before the `15:30 IST` close** with exact Rupee `Entry`, `Smart SL`, share split (`35%` Tranche 1 @ `+1.40R` + `65%` Chandelier Runner), and `-0.50R` post-TP1 stop.
+   - When a stock on **Candle `+2` or `+3`** is forming a qualifying V2 Turn Candle (passing all 4 pillars including live pure-equity NSE `% > EMA50 >= 42%`), sends **`⚡ V2 PULLBACK TURN FORMING`** to Telegram **14 minutes before the `15:30 IST` close** with exact Rupee `Entry`, `Smart SL`, share split (`35%` Tranche 1 @ `+1.40R` + `65%` Chandelier Runner), and `-0.50R` post-TP1 stop.
 2. **`16:15 IST` Postclose Confirmation & Automated Trade Tracking (`--mode postclose`):**
    - Confirms EOD entries into `pullback_entry_state.json` (`✅ V2 PULLBACK ENTRY CONFIRMED`).
    - Walks every open trade bar-by-bar and sends real-time management & exit alerts:

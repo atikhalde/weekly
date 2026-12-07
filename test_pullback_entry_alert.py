@@ -425,3 +425,86 @@ def test_workflow_contract_and_repo_isolation():
     alert_src = (ROOT / "pullback_entry_alert.py").read_text()
     assert "Telegram(cfg.secrets" not in alert_src
     assert "build_telegram" in alert_src
+
+
+def test_live_pure_equity_breadth_43pct_confirms_wockpharma_catchup_and_caches_per_session(tmp_path, monkeypatch):
+    # Reproduces the exact 2026-12-07 live run: WOCKPHARMA turned on 2026-12-04,
+    # pure-equity NSE breadth on 2026-12-04 was 43.12% (>= 42.0% V2 gate), and
+    # 2026-12-07 rallied to 2596.0 (banking TP1 @ +1.40R = 2536.82 on Day 1!).
+    df_full = make_wockpharma_fixture(include_continuation=True)
+    snap_rows = [{
+        "symbol": "WOCKPHARMA", "security_id": 7506, "exchange_segment": "NSE_EQ",
+        "week_start": "2026-11-30", "entry_level": 2422.30, "level_52": 2422.30,
+        "prev_daily_close": 2403.30, "ema_fast_prev": 2100.0, "mcap": 3800.0,
+    }]
+    cfg_path = _write_isolated_env(
+        tmp_path,
+        state_scan={"weeks": {"2026-11-30": {"WOCKPHARMA": {"bar_time": "2026-12-01T09:35+05:30", "entry_level": 2422.30}}}},
+        snap_rows=snap_rows,
+        breadth_sample_size=0,
+    )
+    # Seed breadth_cache with 43.12% on 2026-12-04 via by_session (plus a different top-level session)
+    (tmp_path / "pullback_entry_state.json").write_text(json.dumps({
+        "breadth_cache": {
+            "session": "2026-12-07",
+            "pct_above_ema50": 51.0,
+            "by_session": {
+                "2026-12-04": {"session": "2026-12-04", "pct_above_ema50": 43.12, "n_sampled": 160, "source": "daily_ema50"},
+            },
+        },
+        "closed": [], "cycles": {}, "open": [], "sent": {},
+    }))
+
+    fake_client = FakeDhanClient({"WOCKPHARMA": df_full})
+    fake_tg = FakeTelegram(ok=True)
+    monkeypatch.setattr(pea, "_build_client", lambda cfg, no_data: fake_client)
+    monkeypatch.setattr(pea, "build_telegram", lambda cfg, dry_run=False: fake_tg)
+
+    rc = pea.main([
+        "--mode", "postclose",
+        "--config", str(cfg_path),
+        "--today", "2026-12-07",
+        "--now", "2026-12-07T16:15:00+05:30",
+    ])
+    assert rc == 0
+    assert len(fake_tg.messages) == 1
+    assert "V2 PULLBACK ENTRY CONFIRMED" in fake_tg.messages[0]
+    assert "TP1 already hit on 2026-12-07" in fake_tg.messages[0]
+
+    st = json.loads((tmp_path / "pullback_entry_state.json").read_text())
+    assert len(st["open"]) == 1
+    assert st["open"][0]["symbol"] == "WOCKPHARMA"
+    assert st["open"][0]["leg1_hit"] is True
+
+
+def test_dry_run_never_persists_state_or_dedupe(tmp_path, monkeypatch):
+    df_eod = make_wockpharma_fixture(include_continuation=False)
+    cfg_path = _write_isolated_env(
+        tmp_path,
+        state_scan={"weeks": {"2026-11-30": {"WOCKPHARMA": {"bar_time": "2026-12-01T09:35+05:30", "entry_level": 2422.30}}}},
+        snap_rows=[{
+            "symbol": "WOCKPHARMA", "security_id": 7506, "exchange_segment": "NSE_EQ",
+            "week_start": "2026-11-30", "entry_level": 2422.30, "level_52": 2422.30,
+            "prev_daily_close": 2403.30, "ema_fast_prev": 2100.0, "mcap": 3800.0,
+        }],
+    )
+    fake_client = FakeDhanClient({"WOCKPHARMA": df_eod})
+    fake_tg = FakeTelegram(ok=True)
+    monkeypatch.setattr(pea, "_build_client", lambda cfg, no_data: fake_client)
+    monkeypatch.setattr(pea, "build_telegram", lambda cfg, dry_run=False: fake_tg)
+
+    rc = pea.main([
+        "--mode", "postclose",
+        "--dry-run",
+        "--config", str(cfg_path),
+        "--today", "2026-12-04",
+        "--now", "2026-12-04T16:15:00+05:30",
+    ])
+    assert rc == 0
+    assert len(fake_tg.messages) == 1
+    st = json.loads((tmp_path / "pullback_entry_state.json").read_text())
+    assert st["open"] == [] and st["cycles"] == {} and st["sent"] == {}, (
+        "--dry-run must never mutate pullback_entry_state.json or swallow a future real alert"
+    )
+
+

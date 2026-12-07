@@ -481,7 +481,7 @@ def test_presets_are_well_formed_and_distinct():
     assert v2.preset_name == "v2"
     assert v2.entry_bars == (2, 3)
     assert v2.require_52w is True
-    assert v2.min_market_breadth_pct == 48.0
+    assert v2.min_market_breadth_pct == 42.0
     assert v2.min_turn_vol_ratio == 0.85
     assert v2.stop_mode == "tight_struct"
     assert v2.max_risk_pct == 6.5
@@ -492,6 +492,7 @@ def test_presets_are_well_formed_and_distinct():
 
     assert v2s.scale_out_weight == 0.0 and v2s.target_mode == "chandelier"
     assert v2a.min_turn_vol_ratio < v2.min_turn_vol_ratio
+    assert v2a.min_market_breadth_pct == 38.0
     assert v1.target_mode == "rr" and v1.stop_mode == "atr" and v1.scale_out_weight == 0.0
 
 
@@ -606,4 +607,50 @@ def test_two_tranche_chandelier_runner_banks_partial_and_captures_big_winner():
     assert res_b["exit_reason"] == "trail_stop"
     assert res_b["runner_pct"] > 25.0
     assert res_b["net_pct"] > 18.0
+
+
+def test_cli_end_cutoff_and_pure_equity_breadth_exclude_unmapped_etfs(tmp_path):
+    # 1. Verify `--end` CLI flag (used by pullback_backtest.yml PB_END) cuts off future bars cleanly
+    data_dir = tmp_path / "daily"
+    data_dir.mkdir()
+    df_wock = make_wockpharma_fixture(include_continuation=True)
+    df_wock.to_csv(data_dir / "wockpharma.csv", index=False)
+
+    csv_before = tmp_path / "before_turn.csv"
+    rc1 = pb.main([
+        "--preset", "v2",
+        "--data-dir", str(data_dir),
+        "--start", "2026-01-01",
+        "--end", "2026-12-03",
+        "--csv-out", str(csv_before),
+        "--no-pdf",
+        "--workers", "1",
+    ])
+    assert rc1 == 0
+    assert not csv_before.exists(), "2026-12-04 turn must not exist when --end is 2026-12-03"
+
+    csv_on = tmp_path / "on_turn.csv"
+    rc2 = pb.main([
+        "--preset", "v2",
+        "--data-dir", str(data_dir),
+        "--start", "2026-01-01",
+        "--end", "2026-12-04",
+        "--csv-out", str(csv_on),
+        "--no-pdf",
+        "--workers", "1",
+    ])
+    assert rc2 == 0
+    assert csv_on.exists()
+    out_df = pd.read_csv(csv_on)
+    assert len(out_df) == 1 and out_df.iloc[0]["status"] == "active"
+
+    # 2. Verify `_scan_one_file` excludes unmapped ETFs from `above50` when `mcaps` is populated
+    #    while keeping delisted equities (`cap is None`) in breakout enumeration
+    scfg = default_strategy()
+    pb._init_worker(scfg, "scanner", "2026-01-01", 26, "2024-01-01", None, {"MAPPEDEQ": 5000.0}, None)
+    sym_u, _, evs_u, dts_u, abv_u = pb._scan_one_file(str(data_dir / "wockpharma.csv"))
+    assert sym_u == "WOCKPHARMA"
+    assert len(evs_u) >= 1, "delisted/unmapped equities must stay in event enumeration (zero survivorship bias)"
+    assert abv_u is None and dts_u == [], "unmapped ETFs/tickers must not skew cross-sectional equity breadth"
+
 
