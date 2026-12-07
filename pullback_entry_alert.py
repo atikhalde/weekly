@@ -992,6 +992,14 @@ def _build_client(cfg, no_data: bool) -> DhanClient | None:
         return None
 
 
+def intraday_window_open(now_ist: datetime) -> bool:
+    """True during NSE regular cash trading hours (Mon-Fri 09:15-15:35 IST)."""
+    if now_ist.weekday() >= 5:
+        return False
+    mins = now_ist.hour * 60 + now_ist.minute
+    return OPEN_IST_MIN <= mins <= (CLOSE_IST_MIN + 5)
+
+
 def _merge_live_quote_bar(
     daily_norm: pd.DataFrame,
     quote: dict[str, Any],
@@ -1002,8 +1010,17 @@ def _merge_live_quote_bar(
     Merge/append today's developing OHLCV quote onto historical daily bars
     and return `(merged_df, pace_multiplier)` where `pace_multiplier` adjusts
     developing volume conservatively near the 15:15-15:30 IST close.
+
+    Never clones a stale prior-session quote onto `today` when the quote feed
+    reports a `session_date` other than `today` (e.g., pre-open or NSE holiday).
     """
+    q_date = as_date(quote.get("session_date"))
+    if q_date is not None and q_date != today:
+        return daily_norm.copy(), 1.0
+
     px = float(quote.get("last_price") or 0.0)
+    if px <= 0:
+        return daily_norm.copy(), 1.0
     op = float(quote.get("open") or px)
     hi = max(float(quote.get("high") or px), px, op)
     lo_raw = float(quote.get("low") or px)
@@ -1039,6 +1056,15 @@ def run_intraday(cfg, args, tg, state_path: Path) -> int:
     now_ist = datetime.fromisoformat(args.now) if getattr(args, "now", None) else datetime.now(IST)
     if now_ist.tzinfo is None:
         now_ist = now_ist.replace(tzinfo=IST)
+
+    if not getattr(args, "force", False) and not getattr(args, "today", None) and not intraday_window_open(now_ist):
+        log.info(
+            "intraday: NSE cash market closed (%s) - skipping forming scan "
+            "(run --mode postclose for EOD confirmation/exits, or --force to override)",
+            now_ist.strftime("%a %H:%M IST"),
+        )
+        return 0
+
     today = as_date(args.today) or now_ist.date()
     today_iso = today.isoformat()
 
@@ -1493,6 +1519,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     ap.add_argument("--no-data", action="store_true", help="Skip market-data API calls")
     ap.add_argument("--dry-run", action="store_true", help="Log Telegram alerts without sending")
+    ap.add_argument("--force", action="store_true", help="Run intraday scan even outside NSE market hours")
     args = ap.parse_args(argv)
 
     logging.basicConfig(
