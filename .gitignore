@@ -22,3 +22,5 @@ btst_backtest_report_*.png
 btst_backtest_report_*_equity.png
 btst_backtest_report_*_dist.png
 btst_backtest_report_*_monthly.png
+pullback_backtest_trades.csv
+pullback_backtest_trades.meta.json

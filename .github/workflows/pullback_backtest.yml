@@ -1,0 +1,93 @@
+name: Pullback 2-3 Candle Backtest (manual research)
+
+# Read-only, manually-triggered research job that replays the post-26W-breakout
+# 2nd/3rd-candle small pullback rule over the full NSE equity history and
+# produces a comprehensive optimization PDF report + full trade register CSV.
+#
+# Strictly READ-ONLY against the repository (contents: read, no commits/pushes,
+# no Telegram alerts). Outputs are attached as GitHub Actions artifacts.
+
+on:
+  workflow_dispatch:
+    inputs:
+      start:
+        description: "First breakout session YYYY-MM-DD"
+        type: string
+        default: "2021-01-01"
+      entry_mode:
+        description: "Entry mode (turn | dip | high_break)"
+        type: string
+        default: "turn"
+      entry_bars:
+        description: "Allowed pullback candle numbers (e.g. 2,3)"
+        type: string
+        default: "2,3"
+      require_52w:
+        description: "Require 52W high proximity (true | false)"
+        type: string
+        default: "false"
+      min_brk_rvol:
+        description: "Minimum breakout-day RVOL (e.g. 0.0, 1.5, 2.0)"
+        type: string
+        default: "0.0"
+
+concurrency:
+  group: pullback-backtest
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  pullback_backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt matplotlib
+
+      - name: Fetch NSE daily equity archive
+        run: |
+          git clone --depth 1 https://github.com/BennyThadikaran/eod2_data.git /tmp/eod2_data
+
+      - name: Run 2-3 candle pullback backtest & generate optimization PDF
+        env:
+          PB_START: ${{ inputs.start || '2021-01-01' }}
+          PB_MODE: ${{ inputs.entry_mode || 'turn' }}
+          PB_BARS: ${{ inputs.entry_bars || '2,3' }}
+          PB_52W: ${{ inputs.require_52w || 'false' }}
+          PB_RVOL: ${{ inputs.min_brk_rvol || '0.0' }}
+        run: |
+          EXTRA_ARGS=""
+          if [ "$PB_52W" = "true" ]; then
+            EXTRA_ARGS="--require-52w"
+          fi
+          python pullback_backtest.py \
+            --data-dir /tmp/eod2_data/daily \
+            --start "$PB_START" \
+            --entry-mode "$PB_MODE" \
+            --entry-bars "$PB_BARS" \
+            --min-brk-rvol "$PB_RVOL" \
+            $EXTRA_ARGS \
+            --compare-matrix \
+            --csv-out pullback_backtest_trades.csv \
+            --pdf-out pullback_backtest_report.pdf
+
+      - name: Upload trades CSV and optimization PDF report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pullback-2-3-backtest
+          path: |
+            pullback_backtest_trades.csv
+            pullback_backtest_trades.meta.json
+            pullback_backtest_report.pdf
+          if-no-files-found: warn
+          retention-days: 90
