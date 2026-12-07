@@ -466,3 +466,144 @@ def test_engine_reuses_live_strategy_and_never_touches_live_state_or_telegram():
     assert "schedule:" not in wf, "research backtest workflow must be manual-only"
     assert "contents: read" in wf, "research backtest workflow must be read-only"
     assert "git push" not in wf and "git commit" not in wf
+    assert 'default: "v2"' in wf, "workflow should default to V2 optimized preset"
+
+
+# --------------------------------------------------------------------------- #
+#  6. V2 Precision Presets, 4-Pillar Gates & Asymmetric Runner Tests
+# --------------------------------------------------------------------------- #
+def test_presets_are_well_formed_and_distinct():
+    v2 = pb.PullbackParams.from_preset("v2")
+    v2s = pb.PullbackParams.from_preset("v2_single")
+    v2a = pb.PullbackParams.from_preset("v2_active")
+    v1 = pb.PullbackParams.from_preset("v1")
+
+    assert v2.preset_name == "v2"
+    assert v2.entry_bars == (2, 3)
+    assert v2.require_52w is True
+    assert v2.min_market_breadth_pct == 48.0
+    assert v2.min_turn_vol_ratio == 0.85
+    assert v2.stop_mode == "tight_struct"
+    assert v2.max_risk_pct == 6.5
+    assert v2.close_below_pb_low_exit is True
+    assert v2.stall_bars == 12
+    assert v2.scale_out_weight == 0.35 and v2.scale_out_r == 1.40 and v2.post_scale_stop_r == -0.50
+    assert v2.target_mode == "chandelier"
+
+    assert v2s.scale_out_weight == 0.0 and v2s.target_mode == "chandelier"
+    assert v2a.min_turn_vol_ratio < v2.min_turn_vol_ratio
+    assert v1.target_mode == "rr" and v1.stop_mode == "atr" and v1.scale_out_weight == 0.0
+
+
+def test_market_breadth_gate_filters_weak_tape_causally():
+    df_win = make_wockpharma_fixture(include_continuation=True)
+    scfg = default_strategy()
+    v2_params = pb.PullbackParams.from_preset("v2")
+
+    # Explicit breadth map with weak breadth (< 48%) blocks V2 entry on 2026-12-04
+    weak_breadth = {"2026-12-03": 28.0, "2026-12-04": 31.0}
+    _, tr_blocked = pb.backtest_symbol_pullback(
+        "WOCK_B", df_win, scfg, v2_params, date(2026, 1, 1), market_breadth_map=weak_breadth
+    )
+    assert tr_blocked == []
+
+    # Constructive breadth (>= 48%) admits the same setup
+    strong_breadth = {"2026-12-03": 64.0, "2026-12-04": 66.0}
+    _, tr_allowed = pb.backtest_symbol_pullback(
+        "WOCK_B", df_win, scfg, v2_params, date(2026, 1, 1), market_breadth_map=strong_breadth
+    )
+    assert len(tr_allowed) == 1
+    assert abs(tr_allowed[0].market_breadth_pct - 66.0) < 1e-6
+
+
+def test_turn_volume_ratio_gate_filters_muted_turn_candles():
+    df_muted = make_wockpharma_fixture(include_continuation=True)
+    # Crush turn-candle volume on 2026-12-04 so turn_vol_ratio < 0.85
+    mask = df_muted["datetime"] == pd.Timestamp("2026-12-04")
+    df_muted.loc[mask, "volume"] = 80_000.0
+
+    scfg = default_strategy()
+    v2 = pb.PullbackParams.from_preset("v2")
+    _, tr = pb.backtest_symbol_pullback("WOCK_MUTED", df_muted, scfg, v2, date(2026, 1, 1))
+    assert tr == [], "muted turn-candle volume below 0.85x pullback mean must be rejected"
+
+
+def test_small_loss_controls_close_below_pb_low_and_stall_exit():
+    # Entry=100, Stop=94 (1R=6), PB_Low=96.5. Close below PB_Low (96.0) before +1.25R -> early small loss!
+    params_pb = pb.PullbackParams(
+        time_stop_sessions=20,
+        close_below_pb_low_exit=True,
+        target_mode="none",
+    )
+    f_pb = _feats_from_bars([
+        ("2026-01-01", 100, 101, 99, 100),
+        ("2026-01-02", 100, 103, 98, 101),
+        ("2026-01-05", 99, 100, 95.5, 96.0),  # close 96.0 < pb_low 96.5 (while > hard stop 94.0)
+    ])
+    res_pb = pb.walk_pullback_trade(f_pb, 0, 100.0, 94.0, None, params_pb, min_pb_low=96.5)
+    assert res_pb is not None
+    assert res_pb["exit_reason"] == "pb_low_close"
+    assert res_pb["exit_price"] == 96.0
+
+    # Stall exit: after 4 bars with MFE < 0.60R (103.6) and close < entry & EMA20 -> stall_exit
+    params_st = pb.PullbackParams(
+        time_stop_sessions=20,
+        stall_bars=4,
+        stall_min_r=0.60,
+        target_mode="none",
+    )
+    f_st = _feats_from_bars([
+        ("2026-01-01", 100, 102, 99, 100),
+        ("2026-01-02", 100, 102, 98, 99.5),
+        ("2026-01-05", 99.5, 101, 98, 99.2),
+        ("2026-01-06", 99.2, 101, 98, 99.0),
+        ("2026-01-07", 99.0, 100, 97.5, 98.0),
+    ])
+    res_st = pb.walk_pullback_trade(f_st, 0, 100.0, 94.0, None, params_st)
+    assert res_st is not None
+    assert res_st["exit_reason"] == "stall_exit"
+    assert res_st["sessions_held"] == 4
+
+
+def test_two_tranche_chandelier_runner_banks_partial_and_captures_big_winner():
+    params = pb.PullbackParams(
+        target_mode="chandelier",
+        chandelier_atr_mult=3.5,
+        trail_activate_r=2.0,
+        scale_out_weight=0.35,
+        scale_out_r=1.40,
+        post_scale_stop_r=-0.50,
+        time_stop_sessions=30,
+        round_trip_cost_pct=0.22,
+    )
+
+    # Case A: Touches +1.4R (108.4 on Entry=100, Stop=94, 1R=6), then pulls back to -0.50R (97.0).
+    # Instead of a full -6.22% loss OR choking at 100.0 BE on a tiny dip to 98.5,
+    # 35% banks +8.4% gross and 65% exits at 97.0 (-3.0% gross) -> blended POSITIVE net return!
+    f_partial_save = _feats_from_bars([
+        ("2026-01-01", 100, 101, 99, 100),
+        ("2026-01-02", 101, 109.5, 100.5, 106.0),  # hits +1.4R (108.4) -> arms post_scale_stop=97.0
+        ("2026-01-05", 104, 105.0, 98.5, 101.0),   # dips below 100 BE to 98.5, survives!
+        ("2026-01-06", 99, 100.0, 96.5, 97.5),     # hits 97.0 runner stop
+    ])
+    res_a = pb.walk_pullback_trade(f_partial_save, 0, 100.0, 94.0, None, params)
+    assert res_a is not None
+    assert res_a["leg1_hit"] is True
+    assert res_a["net_pct"] > 0.5, f"expected protected small winner, got {res_a['net_pct']}"
+
+    # Case B: Super-runner rallies to +45% (145) before Chandelier stop locks in big multi-R gain!
+    bars_b = [("2026-01-01", 100, 102, 98, 100)]
+    px = 100.0
+    for d in range(2, 18):
+        px += 3.0
+        bars_b.append((f"2026-01-{d:02d}", px - 2, px + 1, px - 3, px))
+    # Sharp reversal bar triggering Chandelier stop
+    bars_b.append(("2026-01-19", px - 1, px, px - 18, px - 16))
+    f_big = _feats_from_bars(bars_b)
+    res_b = pb.walk_pullback_trade(f_big, 0, 100.0, 94.0, None, params)
+    assert res_b is not None
+    assert res_b["leg1_hit"] is True
+    assert res_b["exit_reason"] == "trail_stop"
+    assert res_b["runner_pct"] > 25.0
+    assert res_b["net_pct"] > 18.0
+
