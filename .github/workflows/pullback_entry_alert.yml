@@ -1,0 +1,170 @@
+name: Pullback 2-3 Candle Entry (V2 Alert)
+
+# Live Stage-2 execution alert for the V2 Precision Post-26W Breakout 2-3 Candle
+# Pullback Turn Entry & Asymmetric Chandelier Runner (`pullback_entry_alert.py`).
+#
+#   Anchor   Fresh 26W momentum breakouts recorded by scan.py in state.json
+#   Entry    Green buyer-rejection Turn Candle strictly on Candle +2 or +3
+#            (4-Pillar V2 gate: 52W High, NSE Breadth >EMA50 >=48%, ATR% [2.3%,5.5%],
+#            CLV >=0.60, PB_Vol <=0.85x Brk_Vol, Turn_Vol >=0.85x PB_Vol)
+#   Stop     TightStruct = max(Entry - 1.75*ATR14, PB_Low - 0.35*ATR14) <= 6.5% risk
+#            + early Close < PB_Low exit + 12d momentum stall exit
+#   Exit     35% @ +1.40R (move 65% runner SL -> -0.50R, never 0R breakeven)
+#            + 65% Uncapped Chandelier (High - 3.8*ATR14 after +2.0R, 120d cap)
+#
+#   Backtest 2021-26 (n=93): 60.2% win, +5.61% net/trade, +1.24R, PF 4.02,
+#   avg loss -4.66%, worst loss -6.67%, >=+25% winners: 14.0%.
+#
+# Two scheduled slots (Mon-Fri):
+#   09:46 UTC = 15:16 IST - INTRADAY: pre-close heads-up while the turn candle's
+#                                     close is still fillable before 15:30 IST.
+#   10:45 UTC = 16:15 IST - POSTCLOSE: confirmed EOD plan recorded in book +
+#                                      TP1 (+1.4R), Chandelier & Exit alerts.
+#
+# Reads state.json, weekly_snapshot.csv, mcap.csv, and ob_precision_state.json
+# strictly READ-ONLY; commits ONLY pullback_entry_state.json.
+
+on:
+  schedule:
+    - cron: "46 9 * * 1-5"      # 15:16 IST - intraday forming turn (pre-close)
+    - cron: "45 10 * * 1-5"     # 16:15 IST - postclose confirm + runner/exit tracking
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Which pass to run (blank = auto by slot / IST market hours)"
+        type: choice
+        options: ["", "intraday", "postclose", "explain", "digest"]
+        default: ""
+      symbols:
+        description: "Comma-separated symbol subset (blank = all active recent breakouts)"
+        type: string
+        default: ""
+      dry_run:
+        description: "Print alerts instead of sending to Telegram"
+        type: boolean
+        default: false
+  repository_dispatch:
+    types: [pullback_entry_alert]
+
+concurrency:
+  group: pullback-entry-alert
+  cancel-in-progress: false
+
+permissions:
+  contents: write                   # to commit pullback_entry_state.json
+
+jobs:
+  pullback-entry-alert:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Verify V2 rule & alert logic
+        run: |
+          pip install "pytest>=8.0,<10.0"
+          python -m pytest test_pullback_entry_alert.py test_pullback_backtest.py -q
+
+      - name: Run V2 pullback 2-3 candle entry & runner alert
+        shell: bash
+        env:
+          DHAN_CLIENT_ID: ${{ secrets.DHAN_CLIENT_ID }}
+          DHAN_ACCESS_TOKEN: ${{ secrets.DHAN_ACCESS_TOKEN }}
+          HTTPS_PROXY: ${{ secrets.HTTPS_PROXY }}
+          HTTP_PROXY: ${{ secrets.HTTPS_PROXY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_BOT_TOKEN_2: ${{ secrets.TELEGRAM_BOT_TOKEN_2 }}
+          TELEGRAM_CHAT_ID_2: ${{ secrets.TELEGRAM_CHAT_ID_2 }}
+          STRATEGY_CAPITAL: "100000"
+          STRATEGY_RISK_PCT: "1.25"
+          INPUT_MODE: ${{ inputs.mode }}
+          INPUT_SYMBOLS: ${{ inputs.symbols }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          MODE="${INPUT_MODE}"
+          EXPLICIT=1
+          [ -n "$MODE" ] || EXPLICIT=0
+
+          if [ "$EXPLICIT" -eq 0 ] && [ "${{ github.event_name }}" = "schedule" ]; then
+            case "${{ github.event.schedule }}" in
+              "46 9 * * 1-5")  MODE=intraday ;;
+              "45 10 * * 1-5") MODE=postclose ;;
+            esac
+          fi
+
+          IST_HM=$(python3 -c "from datetime import datetime;from zoneinfo import ZoneInfo;n=datetime.now(ZoneInfo('Asia/Kolkata'));print(n.hour*100+n.minute)")
+          in_session() { [ "$IST_HM" -ge 915 ] && [ "$IST_HM" -le 1530 ]; }
+          if [ "$EXPLICIT" -eq 0 ] && [ -z "$MODE" ]; then
+            if in_session; then MODE=intraday; else MODE=postclose; fi
+          fi
+
+          if [ "$EXPLICIT" -eq 0 ] && [ "$MODE" = "intraday" ] && ! in_session; then
+            echo "intraday slot landed outside market hours (${IST_HM} IST) - running postclose instead"
+            MODE=postclose
+          fi
+
+          ARGS=(--mode "$MODE")
+          if [ "${INPUT_DRY_RUN}" = "true" ]; then
+            ARGS+=(--dry-run)
+          fi
+          if [ -n "${INPUT_SYMBOLS}" ]; then
+            ARGS+=(--symbols "${INPUT_SYMBOLS}")
+          fi
+
+          echo "running pullback_entry_alert.py mode=$MODE (${IST_HM} IST, event=${{ github.event_name }})"
+          python pullback_entry_alert.py "${ARGS[@]}"
+
+      - name: Persist pullback entry alert state
+        if: always()
+        run: |
+          if [[ -z "$(git status --porcelain pullback_entry_state.json)" ]]; then
+            echo "no pullback entry state change"
+            exit 0
+          fi
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pullback_entry_state.json
+          git commit -m "chore: pullback entry alert state $(date -u +%Y-%m-%dT%H:%MZ) [skip ci]"
+
+          for attempt in 1 2 3 4 5; do
+            if git pull --rebase --autostash origin "${{ github.ref_name }}" \
+               && git push; then
+              echo "pullback entry state pushed on attempt $attempt"
+              exit 0
+            fi
+            echo "push attempt $attempt failed - retrying"
+            sleep $((attempt * 5))
+          done
+          echo "::warning::could not push pullback_entry_state.json"
+
+      - name: Notify on failure
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_BOT_TOKEN_2: ${{ secrets.TELEGRAM_BOT_TOKEN_2 }}
+          TELEGRAM_CHAT_ID_2: ${{ secrets.TELEGRAM_CHAT_ID_2 }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [[ -z "${TELEGRAM_BOT_TOKEN}" || -z "${TELEGRAM_CHAT_ID}" ]]; then
+            echo "Telegram secrets not set - skipping failure notice"
+            exit 0
+          fi
+          MSG=$'⚠️ <b>V2 Pullback 2-3 entry alert failed</b>\n'"Check the log: ${RUN_URL}"
+          curl -s -X POST \
+            "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+            --data-urlencode "parse_mode=HTML" \
+            --data-urlencode "text=${MSG}" > /dev/null

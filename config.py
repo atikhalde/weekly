@@ -415,6 +415,36 @@ class PrecisionOBEntry:
 
 
 @dataclass
+class PullbackEntry:
+    """
+    Settings for `pullback_entry_alert.py` - the live V2 Post-26W Breakout
+    2-3 Candle Pullback Turn Entry & Asymmetric Chandelier Runner alert model.
+
+    Reads `state.json`, `weekly_snapshot.csv`, and `ob_precision_state.json`
+    strictly READ-ONLY, keeps its own book in `pullback_entry_state.json`, and
+    reuses `PullbackParams.from_preset(preset)` from `pullback_backtest.py` so
+    live entries and exits can never drift from the backtested V2 rules.
+    """
+
+    enabled: bool = True
+    preset: str = "v2"
+    state_file: str = "pullback_entry_state.json"
+    catchup_sessions: int = 3
+    max_cycle_age_days: int = 28
+    breadth_sample_size: int = 160
+    forming_alerts: bool = True
+    confirm_alerts: bool = True
+    exit_alerts: bool = True
+    lookback_days: int = 430
+
+    def settings(self):
+        from pullback_entry_alert import AlertSettings   # local: import-light
+        known = set(AlertSettings.__dataclass_fields__)
+        return AlertSettings(**{k: getattr(self, k) for k in known
+                                if hasattr(self, k)})
+
+
+@dataclass
 class Config:
     strategy: Strategy
     universe: Universe
@@ -425,6 +455,7 @@ class Config:
     ob_precision: OBPrecision = field(default_factory=OBPrecision)
     precision_ob_entry: PrecisionOBEntry = field(
         default_factory=PrecisionOBEntry)
+    pullback_entry: PullbackEntry = field(default_factory=PullbackEntry)
 
 
 def _section(raw: dict[str, Any], key: str) -> dict[str, Any]:
@@ -458,6 +489,7 @@ def load_config(path: str | Path | None = None) -> Config:
     # defaults, and a typo inside it still raises.
     precision_ob_entry = _build(PrecisionOBEntry,
                                 _section(raw, "precision_ob_entry"))
+    pullback_entry = _build(PullbackEntry, _section(raw, "pullback_entry"))
 
     if strategy.gate_source not in ("live", "closed"):
         raise ValueError("strategy.gate_source must be 'live' or 'closed'")
@@ -487,7 +519,9 @@ def load_config(path: str | Path | None = None) -> Config:
         # de-dupe keys). Deliberately a separate file: state.json is scan.py's,
         # and two jobs writing one file is how alert history gets lost.
         "ob_state": base / ob_precision.state_file,
+        "pullback_state": base / pullback_entry.state_file,
     }
     return Config(strategy=strategy, universe=universe, runtime=runtime,
                   secrets=secrets, paths=paths, ob_precision=ob_precision,
-                  precision_ob_entry=precision_ob_entry)
+                  precision_ob_entry=precision_ob_entry,
+                  pullback_entry=pullback_entry)
