@@ -14,8 +14,8 @@ V2 PRECISION RULE (`PullbackParams.from_preset("v2")`)
   1. Stage-1 Anchor : Fresh 26W momentum breakout from `state.json`
   2. Timing         : Strictly Candle +2 or Candle +3 off the breakout bar
   3. 4-Pillar Gate  :
-       - True 52W High alignment (`level_26w >= 0.98 * level_52w` or `brk_high >= level_52w`)
-       - Causal NSE Market Breadth (`% Universe > Daily EMA50 >= 48%`)
+       - True 52W High alignment (`level_26w >= 0.985 * level_52w` or `brk_close > level_52w`)
+       - Causal NSE Market Breadth (`% Pure-Equity Universe > Daily EMA50 >= 42%`)
        - Goldilocks ATR% volatility (`ATR14 / Entry` in `[2.3%, 5.5%]`)
        - Dry pullback (`depth <= 1.8x ATR14`, `undercut >= -4%`, `PB_Vol <= 0.85x Brk_Vol`)
          followed by a green Turn Candle (`Close > Open`, `CLV >= 0.60`,
@@ -28,7 +28,7 @@ V2 PRECISION RULE (`PullbackParams.from_preset("v2")`)
        - Tranche 2 (`65%` qty): Uncapped `Chandelier High - 3.8*ATR14` after `+2.0R` (`120d` cap)
 
   Audited Backtest (2021-2026, 3,798 NSE symbols, 0.22% cost, n=93 closed):
-      60.2% win · +5.61% net/trade · +1.24R · PF 4.02 · avg loss -4.66% ·
+      60.2% win · +5.63% net/trade · +1.24R · PF 4.06 · avg loss -4.66% ·
       worst loss -6.67% · >=+25% big winners: 14.0% · 5-slot MaxDD -7.0%
 
 OPERATING MODES
@@ -93,8 +93,8 @@ OPEN_IST_MIN = 9 * 60 + 15
 SESSION_MINUTES = CLOSE_IST_MIN - OPEN_IST_MIN  # 375 mins
 
 V2_BACKTEST_LINE = (
-    "V2 Backtest (2021-26, n=93): 60.2% win · +5.61% net/trade · "
-    "+1.24R · PF 4.02 · avg loss -4.66% · worst -6.67%"
+    "V2 Backtest (2021-26, n=93): 60.2% win · +5.63% net/trade · "
+    "+1.24R · PF 4.06 · avg loss -4.66% · worst -6.67%"
 )
 
 log = logging.getLogger("pullback_entry_alert")
@@ -110,7 +110,7 @@ class AlertSettings:
     state_file: str = "pullback_entry_state.json"
     catchup_sessions: int = 3
     max_cycle_age_days: int = 28
-    breadth_sample_size: int = 160
+    breadth_sample_size: int = 200
     forming_alerts: bool = True
     confirm_alerts: bool = True
     exit_alerts: bool = True
@@ -896,15 +896,18 @@ def resolve_market_breadth(
     snap_df: pd.DataFrame,
     own: dict[str, Any],
     target_date: date,
-    sample_size: int = 160,
+    sample_size: int = 200,
     min_mcap: float = 950.0,
 ) -> float:
     """
-    Compute causal `% of mcap-eligible NSE universe with Close > Daily EMA50`
+    Compute causal `% of mcap-eligible pure-equity NSE universe with Close > Daily EMA50`
     on `target_date`. Cached per session in `own['breadth_cache']`.
     """
     t_iso = target_date.isoformat()
     cached = own.get("breadth_cache") or {}
+    by_sess = cached.get("by_session") if isinstance(cached.get("by_session"), dict) else {}
+    if t_iso in by_sess and by_sess[t_iso].get("pct_above_ema50") is not None:
+        return float(by_sess[t_iso]["pct_above_ema50"])
     if cached.get("session") == t_iso and cached.get("pct_above_ema50") is not None:
         return float(cached["pct_above_ema50"])
 
@@ -920,7 +923,9 @@ def resolve_market_breadth(
     if client is not None and sample_size > 0:
         idx_grid = np.linspace(0, len(elig) - 1, min(sample_size, len(elig)), dtype=int)
         sample_rows = elig.iloc[np.unique(idx_grid)]
-        from_d = target_date - timedelta(days=140)
+        # 260 calendar days (~180 trading bars = 3.6x EMA50 span) gives exact EMA50 convergence
+        # in the same single daily_candles payload per sampled stock.
+        from_d = target_date - timedelta(days=260)
 
         def _check_one(r_dict: dict[str, Any]) -> int | None:
             sym = str(r_dict.get("symbol") or "").strip()
@@ -943,11 +948,19 @@ def resolve_market_breadth(
 
         if len(flags) >= 25:
             pct = float(sum(flags)) / float(len(flags)) * 100.0
-            own["breadth_cache"] = {
+            entry_meta = {
                 "session": t_iso,
                 "pct_above_ema50": round(pct, 2),
                 "n_sampled": len(flags),
                 "source": "daily_ema50",
+            }
+            new_by_sess = dict(by_sess)
+            new_by_sess[t_iso] = entry_meta
+            # Keep only the 15 most recent session breadth entries so state stays tiny
+            trimmed = {k: new_by_sess[k] for k in sorted(new_by_sess)[-15:]}
+            own["breadth_cache"] = {
+                **entry_meta,
+                "by_session": trimmed,
             }
             return pct
 
@@ -1127,7 +1140,7 @@ def run_intraday(cfg, args, tg, state_path: Path) -> int:
         msgs.append(format_entry_alert(plan, kind="forming", raw_vol_ratio=raw_tvr))
         sent_keys.append(f"forming|{tr.symbol}|{today_iso}")
 
-    if msgs and _send_alerts(tg, msgs):
+    if msgs and _send_alerts(tg, msgs) and not args.dry_run:
         now_iso = now_ist.isoformat(timespec="seconds")
         for k in sent_keys:
             _mark(own, k, now_iso=now_iso)
@@ -1368,6 +1381,10 @@ def run_postclose(cfg, args, tg, state_path: Path) -> int:
         if not _send_alerts(tg, msgs):
             log.error("postclose: Telegram delivery failed - holding state commit for retry")
             return 1
+
+    if args.dry_run:
+        log.info("postclose: dry-run complete - state not persisted")
+        return 0
 
     own["last_run"] = f"postclose {as_of_iso}"
     own["last_run_at"] = now_ist.isoformat(timespec="seconds")

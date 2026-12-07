@@ -1428,9 +1428,9 @@ def build_pullback_pdf(
         ctx_rows = []
         if closed["market_breadth_pct"].notna().any():
             for lo, hi, lb in [
-                (0.0, 48.0, "Market Breadth < 48% (>EMA50 weak tape)"),
-                (48.0, 62.0, "Market Breadth 48% - 62% (constructive tape)"),
-                (62.0, 101.0, "Market Breadth >= 62% (broad bull expansion)"),
+                (0.0, 42.0, "Market Breadth < 42% (>EMA50 weak tape)"),
+                (42.0, 58.0, "Market Breadth 42% - 58% (constructive tape)"),
+                (58.0, 101.0, "Market Breadth >= 58% (broad bull expansion)"),
             ]:
                 sub = closed[(closed["market_breadth_pct"] >= lo) & (closed["market_breadth_pct"] < hi)]
                 if len(sub):
@@ -1496,7 +1496,7 @@ def build_pullback_pdf(
             f"AvgLoss <b>{float(best_sl_row.get('avg_loss', 0)):+.2f}%</b>, "
             f"PF <b>{_fmt_num(best_sl_row.get('profit_factor'), 2)}</b>).<br/>"
             f"<b>3. Why V2 Simultaneously Solves Win Rate, Small Loss &amp; Big Winners:</b> "
-            f"(a) Restricting entries to candles <b>+2/+3</b> with <b>Market Breadth &ge; 48%</b>, <b>True 52W High</b>, "
+            f"(a) Restricting entries to candles <b>+2/+3</b> with <b>Pure-Equity Breadth &ge; 42%</b>, <b>True 52W High</b>, "
             f"and <b>Turn Volume &ge; 0.85x PB Volume</b> eliminates low-sponsorship headfakes; "
             f"(b) <b>TightStruct + Close&lt;PB_Low + 12d Stall</b> caps losses softly; "
             f"(c) Banking <b>35% @ +1.4R</b> while setting the <b>65% runner stop at -0.50R</b> (never choking at breakeven!) "

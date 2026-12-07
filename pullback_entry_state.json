@@ -1,10 +1,5 @@
 {
- "breadth_cache": {
-  "n_sampled": 160,
-  "pct_above_ema50": 43.12,
-  "session": "2026-12-04",
-  "source": "daily_ema50"
- },
+ "breadth_cache": {},
  "closed": [],
  "cycles": {
   "AARTIPHARM|2026-11-12": "expired|AARTIPHARM|2026-11-12",
@@ -65,14 +60,12 @@
   "UNIONBANK|2026-11-09": "expired|UNIONBANK|2026-11-09",
   "URBANCO|2026-11-30": "expired|URBANCO|2026-11-30",
   "VIJAYA|2026-11-25": "expired|VIJAYA|2026-11-25",
-  "WINDMACHIN|2026-11-23": "expired|WINDMACHIN|2026-11-23",
-  "WOCKPHARMA|2026-12-01": "breadth_reject|WOCKPHARMA|2026-12-04"
+  "WINDMACHIN|2026-11-23": "expired|WINDMACHIN|2026-11-23"
  },
  "last_run": "postclose 2026-12-07",
  "last_run_at": "2026-12-08T02:32:18+05:30",
  "open": [],
  "sent": {
-  "breadth_reject|WOCKPHARMA|2026-12-04": "2026-12-08T02:32:18+05:30",
   "expired|AARTIPHARM|2026-11-12": "2026-12-08T02:32:18+05:30",
   "expired|ACUTAAS|2026-11-12": "2026-12-08T02:32:18+05:30",
   "expired|AGARWALEYE|2026-11-13": "2026-12-08T02:32:18+05:30",

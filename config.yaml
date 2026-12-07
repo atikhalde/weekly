@@ -354,15 +354,16 @@ precision_ob_entry:
 #
 # Live Stage-2 execution alert for the V2 Precision Model (`pullback_backtest.py
 # --preset v2`):
-#   - 4-Pillar Conviction Gate: Candles +2/+3 only, Market Breadth (>EMA50) >= 48%,
-#     True 52W High, ATR% in [2.3%, 5.5%], Turn Volume >= 0.85x Pullback Volume
+#   - 4-Pillar Conviction Gate: Candles +2/+3 only, Pure-Equity Market Breadth
+#     (>EMA50) >= 42%, True 52W High, ATR% in [2.3%, 5.5%], Turn Volume >= 0.85x
+#     Pullback Volume
 #   - Smart Small-Loss SL: TightStruct (max(E-1.75*ATR, PB_Low-0.35*ATR), <=6.5%,
 #     early Close < PB_Low exit, 12-day stall exit)
 #   - Asymmetric Runner: 35% @ +1.40R (65% runner SL -> -0.50R) + Uncapped
 #     Chandelier 3.8x ATR after +2.0R (120-session cap)
 #
-# Backtest 2021-26 (n=93 resolved, net of 0.22% cost): 60.2% win, +5.61% net/trade,
-# +1.24R, PF 4.02, avg loss -4.66%, worst loss -6.67%, >=+25% winners: 14.0%.
+# Backtest 2021-26 (n=93 resolved, net of 0.22% cost): 60.2% win, +5.63% net/trade,
+# +1.24R, PF 4.06, avg loss -4.66%, worst loss -6.67%, >=+25% winners: 14.0%.
 #
 # Zero hindsight: the turn candle IS the fillable entry bar (~15:16 IST intraday
 # heads-up before the 15:30 IST close, followed by ~16:15 IST postclose confirm
@@ -376,7 +377,7 @@ pullback_entry:
   state_file: "pullback_entry_state.json"   # its OWN isolated state file
   catchup_sessions: 3                       # first-run & cron-skip safety window
   max_cycle_age_days: 28                    # active window for +2/+3 candle checks
-  breadth_sample_size: 160                  # stratified mcap sample for % > EMA50
+  breadth_sample_size: 200                  # stratified mcap sample for % > EMA50
   forming_alerts: true                      # ~15:16 IST pre-close actionable alert
   confirm_alerts: true                      # ~16:15 IST EOD confirm + open-book entry
   exit_alerts: true                         # TP1 (+1.4R), Chandelier & SL exit alerts

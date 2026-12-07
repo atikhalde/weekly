@@ -5,14 +5,15 @@ name: Pullback 2-3 Candle Entry (V2 Alert)
 #
 #   Anchor   Fresh 26W momentum breakouts recorded by scan.py in state.json
 #   Entry    Green buyer-rejection Turn Candle strictly on Candle +2 or +3
-#            (4-Pillar V2 gate: 52W High, NSE Breadth >EMA50 >=48%, ATR% [2.3%,5.5%],
-#            CLV >=0.60, PB_Vol <=0.85x Brk_Vol, Turn_Vol >=0.85x PB_Vol)
+#            (4-Pillar V2 gate: 52W High, Pure-Equity NSE Breadth >EMA50 >=42%,
+#            ATR% [2.3%,5.5%], CLV >=0.60, PB_Vol <=0.85x Brk_Vol,
+#            Turn_Vol >=0.85x PB_Vol)
 #   Stop     TightStruct = max(Entry - 1.75*ATR14, PB_Low - 0.35*ATR14) <= 6.5% risk
 #            + early Close < PB_Low exit + 12d momentum stall exit
 #   Exit     35% @ +1.40R (move 65% runner SL -> -0.50R, never 0R breakeven)
 #            + 65% Uncapped Chandelier (High - 3.8*ATR14 after +2.0R, 120d cap)
 #
-#   Backtest 2021-26 (n=93): 60.2% win, +5.61% net/trade, +1.24R, PF 4.02,
+#   Backtest 2021-26 (n=93): 60.2% win, +5.63% net/trade, +1.24R, PF 4.06,
 #   avg loss -4.66%, worst loss -6.67%, >=+25% winners: 14.0%.
 #
 # Two scheduled slots (Mon-Fri):
@@ -125,6 +126,50 @@ jobs:
 
           echo "running pullback_entry_alert.py mode=$MODE (${IST_HM} IST, event=${{ github.event_name }})"
           python pullback_entry_alert.py "${ARGS[@]}"
+
+      - name: Publish V2 Alert Book & Watchlist Summary
+        if: always()
+        run: |
+          python - << 'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          from pathlib import Path
+          from config import load_config
+          import pullback_entry_alert as pea
+
+          cfg = load_config("config.yaml")
+          own = pea.load_json(cfg.paths["pullback_state"])
+          b = own.get("breadth_cache") or {}
+          open_book = own.get("open") or []
+          closed_book = own.get("closed") or []
+
+          print("## V2 Pullback Turn Entry & Chandelier Runner — Live Book\n")
+          print(
+              f"- **Last Pass:** `{own.get('last_run', '-')}` (`{own.get('last_run_at', '-')}`)\n"
+              f"- **Pure-Equity NSE Breadth (`> EMA50`):** `{b.get('pct_above_ema50', '-')}%` "
+              f"(session `{b.get('session', '-')}`, gate `>= 42.0%`)\n"
+              f"- **Open Runner Positions:** `{len(open_book)}` | **Closed Trades:** `{len(closed_book)}`\n"
+          )
+
+          if open_book:
+              print("### Open V2 Positions\n")
+              print("| Symbol | Entry Date | Entry (Rs) | Cur SL (Rs) | TP1 (Rs) | Status | Peak MFE |")
+              print("| :--- | :---: | ---: | ---: | ---: | :--- | ---: |")
+              for r in open_book:
+                  st_lbl = "LOCKED > ENTRY" if r.get("risk_free_notified") else ("TP1 BANKED" if r.get("leg1_hit") else "INITIAL")
+                  tp1_s = f"{float(r['tp1_price']):.2f}" if r.get("tp1_price") else "-"
+                  print(
+                      f"| **{r['symbol']}** | `{r['entry_session']}` | {float(r['entry']):.2f} | "
+                      f"{float(r['cur_stop']):.2f} | {tp1_s} | `{st_lbl}` | {float(r.get('mfe_pct', 0)):+.1f}% |"
+                  )
+              print("")
+
+          snap_lookup, _ = pea._load_snapshot_lookup(cfg.paths["snapshot"], cfg.paths["mcap"])
+          cycles = pea.discover_cycles(cfg.paths["state"], snap_lookup, cfg.paths["ob_state"], as_of=pea.session_date(), max_cycle_age_days=14)
+          pending = [c for c in cycles if f"{c['symbol']}|{c['breakout_session']}" not in (own.get("cycles") or {})]
+          if pending:
+              print(f"### Active Stage-1 Breakouts Watching for Candle `+2 / +3` Turn ({len(pending)})\n")
+              print(", ".join(f"`{c['symbol']}` ({c['breakout_session']})" for c in pending))
+          PY
 
       - name: Persist pullback entry alert state
         if: always()

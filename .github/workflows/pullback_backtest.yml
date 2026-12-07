@@ -5,7 +5,7 @@ name: Pullback 2-3 Candle Backtest (manual research)
 # produces a comprehensive V2 optimization PDF report + full trade register CSV.
 #
 # Defaults to the V2 Precision Optimized Model (`preset: v2`):
-#   - 4-Pillar Entry Conviction Gate: Candles +2/+3 only, Market Breadth (>EMA50) >= 48%,
+#   - 4-Pillar Entry Conviction Gate: Candles +2/+3 only, Pure-Equity Breadth (>EMA50) >= 42%,
 #     True 52W High, ATR% in [2.3%, 5.5%], Turn Volume >= 0.85x Avg Pullback Volume
 #   - Smart Small-Loss SL: TightStruct (max(E-1.75*ATR, PB_Low-0.35*ATR), risk<=6.5%,
 #     early Close < PB_Low exit, 12-day momentum stall exit)

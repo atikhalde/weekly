@@ -431,7 +431,7 @@ class PullbackEntry:
     state_file: str = "pullback_entry_state.json"
     catchup_sessions: int = 3
     max_cycle_age_days: int = 28
-    breadth_sample_size: int = 160
+    breadth_sample_size: int = 200
     forming_alerts: bool = True
     confirm_alerts: bool = True
     exit_alerts: bool = True
