@@ -1,5 +1,18 @@
 {
- "breadth_cache": {},
+ "breadth_cache": {
+  "by_session": {
+   "2026-12-04": {
+    "n_sampled": 200,
+    "pct_above_ema50": 46.5,
+    "session": "2026-12-04",
+    "source": "daily_ema50"
+   }
+  },
+  "n_sampled": 200,
+  "pct_above_ema50": 46.5,
+  "session": "2026-12-04",
+  "source": "daily_ema50"
+ },
  "closed": [],
  "cycles": {
   "AARTIPHARM|2026-11-12": "expired|AARTIPHARM|2026-11-12",
@@ -60,12 +73,49 @@
   "UNIONBANK|2026-11-09": "expired|UNIONBANK|2026-11-09",
   "URBANCO|2026-11-30": "expired|URBANCO|2026-11-30",
   "VIJAYA|2026-11-25": "expired|VIJAYA|2026-11-25",
-  "WINDMACHIN|2026-11-23": "expired|WINDMACHIN|2026-11-23"
+  "WINDMACHIN|2026-11-23": "expired|WINDMACHIN|2026-11-23",
+  "WOCKPHARMA|2026-12-01": "confirm|WOCKPHARMA|2026-12-04"
  },
  "last_run": "postclose 2026-12-07",
- "last_run_at": "2026-12-08T02:32:18+05:30",
- "open": [],
+ "last_run_at": "2026-12-08T03:35:49+05:30",
+ "open": [
+  {
+   "breakout_session": "2026-12-01",
+   "candle_num": 3,
+   "chandelier_activate_price": 2594.7733,
+   "chandelier_atr_mult": 3.8,
+   "cur_stop": 2307.5634,
+   "entry": 2403.3,
+   "entry_session": "2026-12-04",
+   "exchange_segment": "NSE_EQ",
+   "highest_high": 2403.3,
+   "initial_stop": 2307.5634,
+   "invested": 31242.9,
+   "last_checked": "2026-12-04",
+   "leg1_hit": false,
+   "leg1_notified": false,
+   "leg1_qty": 5,
+   "level_26w": 2422.3,
+   "level_52w": 2422.3,
+   "mae_pct": 0.0,
+   "mfe_pct": 0.0,
+   "min_pb_low": 2341.0,
+   "post_scale_stop_r": -0.5,
+   "qty": 13,
+   "risk_free_notified": false,
+   "risk_pct": 3.9835,
+   "runner_qty": 8,
+   "scale_out_r": 1.4,
+   "scale_out_weight": 0.35,
+   "security_id": "7506",
+   "sessions_held": 0,
+   "status": "open",
+   "symbol": "WOCKPHARMA",
+   "tp1_price": 2537.3313
+  }
+ ],
  "sent": {
+  "confirm|WOCKPHARMA|2026-12-04": "2026-12-08T03:35:49+05:30",
   "expired|AARTIPHARM|2026-11-12": "2026-12-08T02:32:18+05:30",
   "expired|ACUTAAS|2026-11-12": "2026-12-08T02:32:18+05:30",
   "expired|AGARWALEYE|2026-11-13": "2026-12-08T02:32:18+05:30",
