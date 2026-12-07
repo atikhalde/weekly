@@ -143,7 +143,36 @@ python pullback_backtest.py --preset v2 --data-dir /tmp/eod2_data/daily --explai
 # 4. Rebuild PDF standalone from any exported trades CSV (+ sidecar .meta.json)
 python pullback_backtest_pdf.py pullback_backtest_trades.csv pullback_backtest_report.pdf
 
-# 5. Run the automated 17-test verification suite
-pytest test_pullback_backtest.py -v
+# 5. Run the automated verification suites
+pytest test_pullback_entry_alert.py test_pullback_backtest.py -v
 ```
+
+---
+
+## 6. Live Stage-2 Entry & Runner Alert Model (`pullback_entry_alert.py` / `pullback_entry_alert.yml`)
+
+`pullback_entry_alert.py` runs the exact `PullbackParams.from_preset("v2")` rules in production with **zero hindsight** and **strict spectator isolation** (reads `state.json`, `weekly_snapshot.csv`, `mcap.csv`, and `ob_precision_state.json` read-only; commits only `pullback_entry_state.json`):
+
+1. **`15:16 IST` Intraday Pre-Close Pass (`--mode intraday`):**
+   - Queries one bulk OHLC quote across recent Stage-1 26W breakouts in `state.json`.
+   - When a stock on **Candle `+2` or `+3`** is forming a qualifying V2 Turn Candle (passing all 4 pillars including live NSE `% > EMA50 >= 48%`), sends **`⚡ V2 PULLBACK TURN FORMING`** to Telegram **14 minutes before the `15:30 IST` close** with exact Rupee `Entry`, `Smart SL`, share split (`35%` Tranche 1 @ `+1.40R` + `65%` Chandelier Runner), and `-0.50R` post-TP1 stop.
+2. **`16:15 IST` Postclose Confirmation & Automated Trade Tracking (`--mode postclose`):**
+   - Confirms EOD entries into `pullback_entry_state.json` (`✅ V2 PULLBACK ENTRY CONFIRMED`).
+   - Walks every open trade bar-by-bar and sends real-time management & exit alerts:
+     - **`🎯 V2 TRANCHE 1 BANKED`** (`+1.40R` touched → move `65%` runner stop to `-0.50R`, never `0.0R` BE)
+     - **`🔒 V2 RUNNER RISK-FREE`** (Chandelier `High - 3.8×ATR14` ratcheted above entry)
+     - **`🏁 V2 WINNER CLOSED` / `🛑 V2 SMALL-LOSS EXIT`** (`trail_stop`, `stop`, `pb_low_close`, `stall_exit`, `time`)
+
+```bash
+# Dry-run intraday or postclose pass locally
+python pullback_entry_alert.py --mode intraday --dry-run
+python pullback_entry_alert.py --mode postclose --dry-run
+
+# Audit bar-by-bar V2 gate status on specific recent breakouts
+python pullback_entry_alert.py --mode explain --symbols WOCKPHARMA,CIPLA,DRREDDY
+
+# Print current open book & closed scorecard (0 API calls)
+python pullback_entry_alert.py --mode digest
+```
+
 
