@@ -508,3 +508,218 @@ def test_dry_run_never_persists_state_or_dedupe(tmp_path, monkeypatch):
     )
 
 
+def test_intraday_skips_outside_market_hours_unless_forced(tmp_path, monkeypatch):
+    df_hist = make_wockpharma_fixture(include_continuation=False)
+    df_hist = df_hist[df_hist["datetime"] <= pd.Timestamp("2026-12-03")].copy()
+    cfg_path = _write_isolated_env(
+        tmp_path,
+        state_scan={"weeks": {"2026-11-30": {"WOCKPHARMA": {"bar_time": "2026-12-01T09:35+05:30", "entry_level": 2422.30}}}},
+        snap_rows=[{
+            "symbol": "WOCKPHARMA", "security_id": 7506, "exchange_segment": "NSE_EQ",
+            "week_start": "2026-11-30", "entry_level": 2422.30, "level_52": 2422.30,
+            "prev_daily_close": 2403.30, "ema_fast_prev": 2100.0, "mcap": 3800.0,
+        }],
+    )
+    quote = {
+        "open": 2379.0, "high": 2410.0, "low": 2341.0, "last_price": 2403.30,
+        "volume": 550000.0, "session_date": "2026-12-04",
+    }
+    fake_client = FakeDhanClient({"WOCKPHARMA": df_hist}, quotes_by_sid={"7506": quote})
+    fake_tg = FakeTelegram(ok=True)
+    monkeypatch.setattr(pea, "_build_client", lambda cfg, no_data: fake_client)
+    monkeypatch.setattr(pea, "build_telegram", lambda cfg, dry_run=False: fake_tg)
+
+    assert pea.intraday_window_open(datetime.fromisoformat("2026-12-04T09:15:00+05:30")) is True
+    assert pea.intraday_window_open(datetime.fromisoformat("2026-12-04T15:30:00+05:30")) is True
+    assert pea.intraday_window_open(datetime.fromisoformat("2026-12-08T03:36:00+05:30")) is False
+    assert pea.intraday_window_open(datetime.fromisoformat("2026-12-05T12:00:00+05:30")) is False
+
+    # Reproduces 03:36 IST out-of-hours manual intraday run: must skip with 0 API calls
+    rc = pea.main([
+        "--mode", "intraday",
+        "--config", str(cfg_path),
+        "--now", "2026-12-04T03:36:00+05:30",
+    ])
+    assert rc == 0
+    assert fake_client.daily_calls == []
+    assert fake_tg.messages == []
+
+
+def test_merge_live_quote_bar_rejects_stale_session_date_on_holiday_or_preopen():
+    df_hist = make_wockpharma_fixture(include_continuation=False)
+    ndf = pea.normalize_daily_df(df_hist, through=date(2026, 12, 7))
+    stale_quote = {
+        "open": 2464.0, "high": 2596.0, "low": 2406.0, "last_price": 2502.1,
+        "volume": 1200000.0, "session_date": "2026-12-07",
+    }
+    merged, pace = pea._merge_live_quote_bar(
+        ndf,
+        stale_quote,
+        date(2026, 12, 8),
+        datetime.fromisoformat("2026-12-08T15:16:00+05:30"),
+    )
+    assert pace == 1.0
+    assert merged["datetime"].max() == pd.Timestamp("2026-12-04")
+    assert pd.Timestamp("2026-12-08") not in set(merged["datetime"])
+
+
+def test_yahoo_daily_backfills_completed_eod_session_when_2y_array_lags(monkeypatch):
+    from dhan import IST, DhanClient
+
+    df_eod = make_wockpharma_fixture(include_continuation=False)
+    ts_list = [
+        int(datetime(d.year, d.month, d.day, 9, 15, tzinfo=IST).timestamp())
+        for d in pd.to_datetime(df_eod["datetime"]).dt.date
+    ]
+    # Append 2026-12-07 timestamp with null close in `quote[0]` (Yahoo pre-consolidation lag)
+    mkt_dt = datetime(2026, 12, 7, 15, 30, tzinfo=IST)
+    mkt_ts = int(mkt_dt.timestamp())
+    ts_with_null = ts_list + [mkt_ts]
+
+    payload = {
+        "chart": {
+            "result": [{
+                "meta": {
+                    "regularMarketTime": mkt_ts,
+                    "regularMarketDayOpen": 2464.0,
+                    "regularMarketDayHigh": 2596.0,
+                    "regularMarketDayLow": 2406.0,
+                    "regularMarketPrice": 2502.1,
+                    "regularMarketVolume": 1250000.0,
+                },
+                "timestamp": ts_with_null,
+                "indicators": {
+                    "quote": [{
+                        "open": df_eod["open"].tolist() + [None],
+                        "high": df_eod["high"].tolist() + [None],
+                        "low": df_eod["low"].tolist() + [None],
+                        "close": df_eod["close"].tolist() + [None],
+                        "volume": df_eod["volume"].tolist() + [None],
+                    }]
+                },
+            }]
+        }
+    }
+
+    class DummyResp:
+        status_code = 200
+
+        def json(self):
+            return payload
+
+    class DummySession:
+        def get(self, url, timeout=12):
+            return DummyResp()
+
+    client = DhanClient.__new__(DhanClient)
+    client.timeout = 12
+    client.primary = "yfinance"
+    client._yahoo_session = DummySession()
+
+    out = client._fetch_yahoo_daily("WOCKPHARMA", "NSE_EQ", date(2025, 1, 1), date(2026, 12, 7))
+    ndf = pea.normalize_daily_df(out, through=date(2026, 12, 7))
+    assert ndf.iloc[-1]["datetime"] == pd.Timestamp("2026-12-07")
+    assert float(ndf.iloc[-1]["high"]) == pytest.approx(2596.0)
+    assert float(ndf.iloc[-1]["close"]) == pytest.approx(2502.1)
+
+    # Verify WOCKPHARMA open record from dd4509e advances cleanly on 2026-12-07 and banks TP1
+    open_rec = {
+        "symbol": "WOCKPHARMA",
+        "security_id": "7506",
+        "exchange_segment": "NSE_EQ",
+        "breakout_session": "2026-12-01",
+        "entry_session": "2026-12-04",
+        "candle_num": 3,
+        "entry": 2403.3,
+        "initial_stop": 2307.5634,
+        "cur_stop": 2307.5634,
+        "min_pb_low": 2341.0,
+        "risk_pct": 3.9835,
+        "qty": 13,
+        "leg1_qty": 5,
+        "runner_qty": 8,
+        "invested": 31242.9,
+        "tp1_price": 2537.3313,
+        "chandelier_activate_price": 2594.7733,
+        "scale_out_weight": 0.35,
+        "scale_out_r": 1.4,
+        "post_scale_stop_r": -0.5,
+        "chandelier_atr_mult": 3.8,
+        "highest_high": 2403.3,
+        "mfe_pct": 0.0,
+        "mae_pct": 0.0,
+        "sessions_held": 0,
+        "leg1_hit": False,
+        "leg1_notified": False,
+        "risk_free_notified": False,
+        "last_checked": "2026-12-04",
+        "status": "open",
+    }
+    stepped = pea.step_open_trade(open_rec, ndf, pb.PullbackParams.from_preset("v2"), through=date(2026, 12, 7))
+    assert stepped["status"] == "open"
+    assert stepped["updated"]["leg1_hit"] is True
+    assert stepped["updated"]["leg1_session"] == "2026-12-07"
+    assert stepped["updated"]["last_checked"] == "2026-12-07"
+    assert any(ev["kind"] == "tp1_hit" for ev in stepped["events"])
+
+
+def test_yahoo_intraday_naive_datetimes_and_quote_session_date():
+    from dhan import IST, DhanClient
+
+    bar_ts = int(datetime(2026, 12, 7, 15, 20, tzinfo=IST).timestamp())
+    payload = {
+        "chart": {
+            "result": [{
+                "meta": {
+                    "regularMarketTime": bar_ts,
+                    "regularMarketDayOpen": 2464.0,
+                    "regularMarketDayHigh": 2596.0,
+                    "regularMarketDayLow": 2406.0,
+                    "regularMarketPrice": 2502.1,
+                    "regularMarketVolume": 1200000.0,
+                    "chartPreviousClose": 2403.3,
+                },
+                "timestamp": [bar_ts],
+                "indicators": {
+                    "quote": [{
+                        "open": [2495.0],
+                        "high": [2505.0],
+                        "low": [2490.0],
+                        "close": [2502.1],
+                        "volume": [45000.0],
+                    }]
+                },
+            }]
+        }
+    }
+
+    class DummyResp:
+        status_code = 200
+
+        def json(self):
+            return payload
+
+    class DummySession:
+        def get(self, url, timeout=12):
+            return DummyResp()
+
+    client = DhanClient.__new__(DhanClient)
+    client.timeout = 12
+    client.primary = "yfinance"
+    client._yahoo_session = DummySession()
+    client._resolve_symbol = lambda sid, seg: "WOCKPHARMA"
+
+    # Naive from_dt / to_dt (used by btst.py) must not throw offset-naive vs aware TypeError
+    m5 = client._fetch_yahoo_intraday(
+        "WOCKPHARMA", "NSE_EQ",
+        datetime(2026, 12, 7, 9, 15),
+        datetime(2026, 12, 7, 15, 30),
+    )
+    assert len(m5) == 1
+    assert float(m5.iloc[0]["close"]) == pytest.approx(2502.1)
+
+    q_map = client.ohlc({"NSE_EQ": [7506]})
+    assert q_map["NSE_EQ"]["7506"]["session_date"] == "2026-12-07"
+
+
+

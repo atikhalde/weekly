@@ -45,7 +45,7 @@ def build_weekly_bars(daily: pd.DataFrame) -> pd.DataFrame:
 
     df = daily.copy()
     df["day"] = pd.to_datetime(df["datetime"]).dt.tz_localize(None).dt.normalize()
-    df["week_start"] = df["day"] - pd.to_timedelta(df["day"].dt.weekday, unit="D")
+    df["week_start"] = df["day"] - pd.to_timedelta(df["day"].dt.day_of_week, unit="D")
 
     weekly = df.groupby("week_start", sort=True).agg(
         open=("open", "first"),

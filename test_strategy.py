@@ -61,7 +61,7 @@ def snap(daily, cfg):
 # ---------------------------------------------------------- weekly bars
 def test_weekly_bars_are_monday_anchored(daily):
     wk = build_weekly_bars(daily)
-    assert (wk["week_start"].dt.weekday == 0).all()
+    assert (wk["week_start"].dt.day_of_week == 0).all()
     assert wk["week_start"].is_monotonic_increasing
 
 

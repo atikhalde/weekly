@@ -893,7 +893,7 @@ def append_ledger(path: Path, rows: list[dict]) -> tuple[int, int, int]:
         # intraday trade. requirements.txt allows both majors, so this must
         # not depend on which one is installed. (Caught by CI on pandas
         # 3.0.5 while local ran 2.2.3.)
-        src = (frame["btst_source"].fillna("").astype(str)
+        src = (frame["btst_source"].astype("object").fillna("").astype(str)
                .str.strip().str.lower())
         is_btst = ~src.isin(["", "nan", "none", "<na>"])
         base = (frame["model"].astype(str) + "|" + frame["symbol"].astype(str)

@@ -365,17 +365,20 @@ class DhanClient:
             if not res:
                 return pd.DataFrame()
             res0 = res[0]
+            meta = res0.get("meta") or {}
             ts = res0.get("timestamp") or []
             q = (res0.get("indicators") or {}).get("quote", [{}])[0]
             if not ts or not q:
                 return pd.DataFrame()
             rows = []
+            seen_dates: set[date] = set()
             for i, t in enumerate(ts):
                 c = (q.get("close") or [None])[i]
                 if c is None:
                     continue
                 dt = datetime.fromtimestamp(t, tz=IST)
-                if from_date <= dt.date() <= to_date:
+                d_bar = dt.date()
+                if from_date <= d_bar <= to_date:
                     rows.append({
                         "datetime": dt,
                         "open": float(q["open"][i] if q.get("open") and q["open"][i] is not None else c),
@@ -385,6 +388,49 @@ class DhanClient:
                         "volume": float((q.get("volume") or [0])[i] or 0.0),
                         "timestamp": int(t),
                     })
+                    seen_dates.add(d_bar)
+
+            # Yahoo's multi-year `interval=1d` series can lag the just-completed
+            # NSE session until overnight EOD consolidation (either omitting its
+            # timestamp or leaving `quote[0].close[-1]` null while `meta` / 5m
+            # quotes already hold the full completed session). Backfill ONLY
+            # once that regular-market session has closed in IST (>= 15:30 IST).
+            mkt_ts = meta.get("regularMarketTime")
+            if mkt_ts:
+                mkt_dt = datetime.fromtimestamp(int(mkt_ts), tz=IST)
+                mkt_d = mkt_dt.date()
+                now_ist = datetime.now(IST)
+                session_closed = (
+                    mkt_d < now_ist.date()
+                    or (mkt_d == now_ist.date() and now_ist.hour * 60 + now_ist.minute >= 15 * 60 + 30)
+                )
+                if session_closed and from_date <= mkt_d <= to_date and mkt_d not in seen_dates:
+                    m_o = float(meta.get("regularMarketDayOpen") or 0.0)
+                    m_h = float(meta.get("regularMarketDayHigh") or 0.0)
+                    m_l = float(meta.get("regularMarketDayLow") or 0.0)
+                    m_c = float(meta.get("regularMarketPrice") or 0.0)
+                    m_v = float(meta.get("regularMarketVolume") or 0.0)
+                    if not (m_o > 0 and m_h > 0 and m_l > 0 and m_c > 0 and m_v > 0):
+                        qb = self._fetch_yahoo_quote(sym, exchange_segment)
+                        if qb and qb.get("session_date") == mkt_d.isoformat():
+                            m_o = float(qb.get("open") or 0.0)
+                            m_h = float(qb.get("high") or 0.0)
+                            m_l = float(qb.get("low") or 0.0)
+                            m_c = float(qb.get("last_price") or 0.0)
+                            m_v = float(qb.get("volume") or 0.0)
+                    if m_o > 0 and m_c > 0 and m_v > 0:
+                        hi_b = max(m_h, m_o, m_c)
+                        lo_b = min(m_l if m_l > 0 else m_o, m_o, m_c)
+                        rows.append({
+                            "datetime": mkt_dt,
+                            "open": m_o,
+                            "high": hi_b,
+                            "low": lo_b,
+                            "close": m_c,
+                            "volume": m_v,
+                            "timestamp": int(mkt_ts),
+                        })
+
             if not rows:
                 return pd.DataFrame()
             df = pd.DataFrame(rows)
@@ -397,7 +443,9 @@ class DhanClient:
                              interval: int = 5) -> pd.DataFrame:
         """Fetch intraday history from Yahoo Finance."""
         ticker = yahoo_ticker(sym, exchange_segment)
-        days = max(1, (to_dt.date() - from_dt.date()).days + 2)
+        f_dt = from_dt.astimezone(IST) if from_dt.tzinfo else from_dt.replace(tzinfo=IST)
+        t_dt = to_dt.astimezone(IST) if to_dt.tzinfo else to_dt.replace(tzinfo=IST)
+        days = max(1, (t_dt.date() - f_dt.date()).days + 2)
         range_str = f"{min(max(days, 5), 59)}d"
         url = f"{YAHOO_CHART_BASE}/{urllib.parse.quote(ticker)}?range={range_str}&interval={interval}m"
         try:
@@ -419,7 +467,7 @@ class DhanClient:
                 if c is None:
                     continue
                 dt = datetime.fromtimestamp(t, tz=IST)
-                if from_dt <= dt <= to_dt:
+                if f_dt <= dt <= t_dt:
                     rows.append({
                         "datetime": dt,
                         "open": float(q["open"][i] if q.get("open") and q["open"][i] is not None else c),
@@ -574,6 +622,7 @@ class DhanClient:
                 return None
             res0 = data[0]
             meta = res0.get("meta", {})
+            ts = res0.get("timestamp") or []
             q = (res0.get("indicators") or {}).get("quote", [{}])[0]
             closes = [c for c in (q.get("close") or []) if c is not None]
             highs = [h for h in (q.get("high") or []) if h is not None]
@@ -587,6 +636,12 @@ class DhanClient:
             lo = meta.get("regularMarketDayLow") or (min(lows) if lows else px)
             pc = meta.get("chartPreviousClose") or meta.get("previousClose") or px
             vol = meta.get("regularMarketVolume") or (sum(vols) if vols else 0.0)
+            mkt_ts = meta.get("regularMarketTime") or (ts[-1] if ts else None)
+            sess_date = (
+                datetime.fromtimestamp(int(mkt_ts), tz=IST).date().isoformat()
+                if mkt_ts
+                else ""
+            )
 
             return {
                 "last_price": float(px or 0.0),
@@ -595,6 +650,7 @@ class DhanClient:
                 "low": float(lo or 0.0),
                 "prev_close": float(pc or 0.0),
                 "volume": float(vol or 0.0),
+                "session_date": sess_date,
             }
         except Exception:
             return None
@@ -675,7 +731,7 @@ class DhanClient:
                 with ThreadPoolExecutor(max_workers=min(len(tasks), 20)) as pool:
                     for s_seg, s_sid, q in pool.map(worker, tasks):
                         if q and q.get("last_price"):
-                            out.setdefault(s_seg, {})[s_sid] = {
+                            rec = {
                                 "last_price": float(q.get("last_price") or 0.0),
                                 "open": float(q.get("open") or 0.0),
                                 "high": float(q.get("high") or 0.0),
@@ -683,6 +739,9 @@ class DhanClient:
                                 "prev_close": float(q.get("prev_close") or 0.0),
                                 "volume": float(q.get("volume") or 0.0),
                             }
+                            if q.get("session_date"):
+                                rec["session_date"] = str(q["session_date"])
+                            out.setdefault(s_seg, {})[s_sid] = rec
                         else:
                             missing.setdefault(s_seg, []).append(int(s_sid))
 

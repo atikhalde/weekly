@@ -329,7 +329,7 @@ def replay_symbol(path: str, start: str, end: str, mode: str = "btst",
         return []
 
     dt = pd.to_datetime(d.datetime)
-    ws = dt.dt.normalize() - pd.to_timedelta(dt.dt.weekday, unit="D")
+    ws = dt.dt.normalize() - pd.to_timedelta(dt.dt.day_of_week, unit="D")
     wk = build_weekly_bars(d)
     if len(wk) < 30:
         return []

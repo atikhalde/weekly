@@ -183,6 +183,27 @@ Two notes:
   state birth and bar birth disagree (ARFIN) does not re-fetch on every run. The
   5-minute scanner stays the only heavy consumer.
 
+### 6. (New) Pullback 2–3 Candle Entry (V2 Alert) — 15:16 IST and 16:15 IST
+
+`pullback_entry_alert.yml` is the Stage-2 execution & Chandelier runner alert for
+the V2 Precision 2–3 Candle Pullback Turn model (`PULLBACK_2_3_STUDY.md`). It
+watches fresh 26W momentum breakouts recorded in `state.json` for a green
+buyer-rejection turn strictly on Candle `+2` or `+3`, and tracks open positions
+through Tranche-1 (`35% @ +1.40R`), runner stop raise (`-0.50R`), Chandelier
+lock (`High - 3.8×ATR14` after `+2.0R`), and final exit.
+
+| # | Title | URL (append to `https://api.github.com/repos/atikhalde/weekly/actions/workflows/`) | Schedule |
+|---|---|---|---|
+| 6a | NSE V2 pullback entry — intraday | `pullback_entry_alert.yml/dispatches` | **15:16 IST** (pre-close forming heads-up) |
+| 6b | NSE V2 pullback entry — postclose | `pullback_entry_alert.yml/dispatches` | **16:15 IST** (confirmed EOD entry + TP1/runner/exit alerts) |
+
+Everything else is identical to your existing scan job (`POST`, same headers,
+`{"ref":"main"}`). When `inputs.mode` is blank or `"auto"`, `09:15–15:30 IST`
+runs `intraday` and outside market hours runs `postclose`; an explicit
+`intraday` trigger outside `09:15–15:35 IST` (or on an NSE holiday) safely skips
+stale quotes unless `force: true` is passed. Its book is isolated in
+`pullback_entry_state.json`.
+
 ### Why 15:18 and not 15:20
 
 The request is instant, but the GitHub runner needs ~45–60 s to boot and

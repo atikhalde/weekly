@@ -32,9 +32,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "Which pass to run (blank = auto by slot / IST market hours)"
+        description: "Which pass to run (blank/auto = by slot or IST market hours)"
         type: choice
-        options: ["", "intraday", "postclose", "explain", "digest"]
+        options: ["", "auto", "intraday", "postclose", "explain", "digest"]
         default: ""
       symbols:
         description: "Comma-separated symbol subset (blank = all active recent breakouts)"
@@ -42,6 +42,10 @@ on:
         default: ""
       dry_run:
         description: "Print alerts instead of sending to Telegram"
+        type: boolean
+        default: false
+      force:
+        description: "Run intraday pass even outside NSE market hours"
         type: boolean
         default: false
   repository_dispatch:
@@ -89,12 +93,16 @@ jobs:
           TELEGRAM_CHAT_ID_2: ${{ secrets.TELEGRAM_CHAT_ID_2 }}
           STRATEGY_CAPITAL: "100000"
           STRATEGY_RISK_PCT: "1.25"
-          INPUT_MODE: ${{ inputs.mode }}
-          INPUT_SYMBOLS: ${{ inputs.symbols }}
-          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          INPUT_MODE: ${{ inputs.mode || github.event.client_payload.mode }}
+          INPUT_SYMBOLS: ${{ inputs.symbols || github.event.client_payload.symbols }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run || github.event.client_payload.dry_run }}
+          INPUT_FORCE: ${{ inputs.force || github.event.client_payload.force }}
         run: |
           set -euo pipefail
           MODE="${INPUT_MODE}"
+          if [ "$MODE" = "auto" ]; then
+            MODE=""
+          fi
           EXPLICIT=1
           [ -n "$MODE" ] || EXPLICIT=0
 
@@ -119,6 +127,9 @@ jobs:
           ARGS=(--mode "$MODE")
           if [ "${INPUT_DRY_RUN}" = "true" ]; then
             ARGS+=(--dry-run)
+          fi
+          if [ "${INPUT_FORCE}" = "true" ]; then
+            ARGS+=(--force)
           fi
           if [ -n "${INPUT_SYMBOLS}" ]; then
             ARGS+=(--symbols "${INPUT_SYMBOLS}")
@@ -213,3 +224,10 @@ jobs:
             --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
             --data-urlencode "parse_mode=HTML" \
             --data-urlencode "text=${MSG}" > /dev/null
+          if [[ -n "${TELEGRAM_BOT_TOKEN_2}" && -n "${TELEGRAM_CHAT_ID_2}" ]]; then
+            curl -s -X POST \
+              "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN_2}/sendMessage" \
+              --data-urlencode "chat_id=${TELEGRAM_CHAT_ID_2}" \
+              --data-urlencode "parse_mode=HTML" \
+              --data-urlencode "text=${MSG}" > /dev/null
+          fi
