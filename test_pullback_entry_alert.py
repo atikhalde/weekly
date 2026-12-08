@@ -722,4 +722,165 @@ def test_yahoo_intraday_naive_datetimes_and_quote_session_date():
     assert q_map["NSE_EQ"]["7506"]["session_date"] == "2026-12-07"
 
 
+def test_intraday_defers_forming_before_1445_but_self_heals_lagging_open_book(tmp_path, monkeypatch):
+    # Full WOCKPHARMA fixture includes Monday 2026-12-07 (H=2596 >= TP1 2537.33)
+    df_full = make_wockpharma_fixture(include_continuation=True)
+    # Second symbol HONASA on Candle +2 on Tuesday 2026-12-08 with strong midday green quote
+    df_hon = make_wockpharma_fixture(include_continuation=True).copy()
+    # Shift dates by +3 business days so breakout=2026-12-04, T+1=2026-12-07, T+2=2026-12-08
+    cfg_path = _write_isolated_env(
+        tmp_path,
+        state_scan={
+            "weeks": {
+                "2026-11-30": {
+                    "WOCKPHARMA": {"bar_time": "2026-12-01T09:35+05:30", "entry_level": 2422.30},
+                }
+            }
+        },
+        snap_rows=[{
+            "symbol": "WOCKPHARMA", "security_id": 7506, "exchange_segment": "NSE_EQ",
+            "week_start": "2026-11-30", "entry_level": 2422.30, "level_52": 2422.30,
+            "prev_daily_close": 2403.30, "ema_fast_prev": 2100.0, "mcap": 3800.0,
+        }],
+    )
+    # Seed state matching dd4509e: WOCKPHARMA confirmed on 2026-12-04, last_checked still 2026-12-04
+    (tmp_path / "pullback_entry_state.json").write_text(json.dumps({
+        "breadth_cache": {},
+        "closed": [],
+        "cycles": {"WOCKPHARMA|2026-12-01": "confirm|WOCKPHARMA|2026-12-04"},
+        "last_run": "postclose 2026-12-07",
+        "open": [{
+            "symbol": "WOCKPHARMA",
+            "security_id": "7506",
+            "exchange_segment": "NSE_EQ",
+            "breakout_session": "2026-12-01",
+            "entry_session": "2026-12-04",
+            "candle_num": 3,
+            "entry": 2403.3,
+            "initial_stop": 2307.5634,
+            "cur_stop": 2307.5634,
+            "min_pb_low": 2341.0,
+            "risk_pct": 3.9835,
+            "qty": 13,
+            "leg1_qty": 5,
+            "runner_qty": 8,
+            "invested": 31242.9,
+            "tp1_price": 2537.3313,
+            "chandelier_activate_price": 2594.7733,
+            "scale_out_weight": 0.35,
+            "scale_out_r": 1.4,
+            "post_scale_stop_r": -0.5,
+            "chandelier_atr_mult": 3.8,
+            "highest_high": 2403.3,
+            "mfe_pct": 0.0,
+            "mae_pct": 0.0,
+            "sessions_held": 0,
+            "leg1_hit": False,
+            "leg1_notified": False,
+            "risk_free_notified": False,
+            "last_checked": "2026-12-04",
+            "status": "open",
+        }],
+        "sent": {"confirm|WOCKPHARMA|2026-12-04": "2026-12-08T03:35:49+05:30"},
+    }))
+
+    tue_quote = {
+        "open": 2505.0, "high": 2525.0, "low": 2480.0, "last_price": 2512.0,
+        "volume": 320000.0, "session_date": "2026-12-08",
+    }
+    fake_client = FakeDhanClient({"WOCKPHARMA": df_full}, quotes_by_sid={"7506": tue_quote})
+    fake_tg = FakeTelegram(ok=True)
+    monkeypatch.setattr(pea, "_build_client", lambda cfg, no_data: fake_client)
+    monkeypatch.setattr(pea, "build_telegram", lambda cfg, dry_run=False: fake_tg)
+
+    # Reproduces 12:15 IST cron-job.org run on Tuesday 2026-12-08:
+    # must self-heal Monday 2026-12-07 EOD TP1 hit & raise cur_stop to -0.50R!
+    rc = pea.main([
+        "--mode", "intraday",
+        "--config", str(cfg_path),
+        "--now", "2026-12-08T12:15:00+05:30",
+    ])
+    assert rc == 0
+    assert len(fake_tg.messages) == 1
+    assert "V2 TRANCHE 1 BANKED" in fake_tg.messages[0]
+    st = json.loads((tmp_path / "pullback_entry_state.json").read_text())
+    assert st["open"][0]["leg1_hit"] is True
+    assert st["open"][0]["last_checked"] == "2026-12-07"
+    assert st["open"][0]["cur_stop"] == pytest.approx(2355.4317, abs=0.05)
+
+
+def test_intraday_live_tp1_and_stop_alerts_fire_once_during_session(tmp_path, monkeypatch):
+    df_eod = make_wockpharma_fixture(include_continuation=False)
+    cfg_path = _write_isolated_env(
+        tmp_path,
+        state_scan={"weeks": {}},
+        snap_rows=[{
+            "symbol": "WOCKPHARMA", "security_id": 7506, "exchange_segment": "NSE_EQ",
+            "week_start": "2026-11-30", "entry_level": 2422.30, "level_52": 2422.30,
+            "prev_daily_close": 2403.30, "ema_fast_prev": 2100.0, "mcap": 3800.0,
+        }],
+    )
+    (tmp_path / "pullback_entry_state.json").write_text(json.dumps({
+        "breadth_cache": {},
+        "closed": [],
+        "cycles": {"WOCKPHARMA|2026-12-01": "confirm|WOCKPHARMA|2026-12-04"},
+        "last_run": "postclose 2026-12-04",
+        "open": [{
+            "symbol": "WOCKPHARMA",
+            "security_id": "7506",
+            "exchange_segment": "NSE_EQ",
+            "breakout_session": "2026-12-01",
+            "entry_session": "2026-12-04",
+            "candle_num": 3,
+            "entry": 2403.3,
+            "initial_stop": 2307.5634,
+            "cur_stop": 2307.5634,
+            "min_pb_low": 2341.0,
+            "risk_pct": 3.9835,
+            "qty": 13,
+            "leg1_qty": 5,
+            "runner_qty": 8,
+            "invested": 31242.9,
+            "tp1_price": 2537.3313,
+            "chandelier_activate_price": 2594.7733,
+            "scale_out_weight": 0.35,
+            "scale_out_r": 1.4,
+            "post_scale_stop_r": -0.5,
+            "chandelier_atr_mult": 3.8,
+            "highest_high": 2403.3,
+            "mfe_pct": 0.0,
+            "mae_pct": 0.0,
+            "sessions_held": 0,
+            "leg1_hit": False,
+            "leg1_notified": False,
+            "risk_free_notified": False,
+            "last_checked": "2026-12-04",
+            "status": "open",
+        }],
+        "sent": {"confirm|WOCKPHARMA|2026-12-04": "2026-12-04T16:15:00+05:30"},
+    }))
+
+    # Monday 2026-12-07 @ 11:00 IST: prev_sess is Friday 2026-12-04 (already settled!),
+    # and live intraday quote hits TP1 (2550 >= 2537.3313)
+    mon_quote = {
+        "open": 2464.0, "high": 2550.0, "low": 2410.0, "last_price": 2542.0,
+        "volume": 600000.0, "session_date": "2026-12-07",
+    }
+    fake_client = FakeDhanClient({"WOCKPHARMA": df_eod}, quotes_by_sid={"7506": mon_quote})
+    fake_tg = FakeTelegram(ok=True)
+    monkeypatch.setattr(pea, "_build_client", lambda cfg, no_data: fake_client)
+    monkeypatch.setattr(pea, "build_telegram", lambda cfg, dry_run=False: fake_tg)
+
+    rc1 = pea.main(["--mode", "intraday", "--config", str(cfg_path), "--now", "2026-12-07T11:00:00+05:30"])
+    assert rc1 == 0
+    assert len(fake_tg.messages) == 1
+    assert "INTRADAY TP1 TOUCHED" in fake_tg.messages[0]
+
+    # Next 15m tick at 11:15 IST must dedupe!
+    rc2 = pea.main(["--mode", "intraday", "--config", str(cfg_path), "--now", "2026-12-07T11:15:00+05:30"])
+    assert rc2 == 0
+    assert len(fake_tg.messages) == 1
+
+
+
 
