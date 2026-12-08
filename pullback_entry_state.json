@@ -82,7 +82,7 @@
   "WOCKPHARMA|2026-12-01": "confirm|WOCKPHARMA|2026-12-04"
  },
  "last_run": "postclose 2026-12-08",
- "last_run_at": "2026-12-08T15:31:45+05:30",
+ "last_run_at": "2026-12-09T03:05:46+05:30",
  "open": [
   {
    "breakout_session": "2026-12-01",
@@ -188,5 +188,46 @@
   "expired|VIJAYA|2026-11-25": "2026-12-08T02:32:18+05:30",
   "expired|WINDMACHIN|2026-11-23": "2026-12-08T02:32:18+05:30",
   "tp1|WOCKPHARMA|2026-12-04": "2026-12-08T12:41:33+05:30"
+ },
+ "stage1_breakouts": {
+  "BBOX|2026-12-08": {
+   "bar_time": "2026-12-08T13:20+05:30",
+   "breakout_session": "2026-12-08",
+   "entry_level": 1085.0,
+   "exchange_segment": "NSE_EQ",
+   "level_52": 1103.0,
+   "price": 1096.85,
+   "security_id": "3435",
+   "symbol": "BBOX",
+   "week": "2026-12-07"
+  },
+  "INFINIUM|2026-12-08": {
+   "bar_time": "2026-12-08T10:50+05:30",
+   "breakout_session": "2026-12-08",
+   "entry_level": 327.7,
+   "exchange_segment": "NSE_EQ",
+   "level_52": 327.7,
+   "price": 329.0,
+   "security_id": "767310",
+   "symbol": "INFINIUM",
+   "week": "2026-12-07"
+  }
+ },
+ "stage1_locks": {
+  "BBOX": {
+   "bar_time": "2026-12-08T13:20+05:30",
+   "entry_level": 1085.0,
+   "price": 1096.85
+  },
+  "INFINIUM": {
+   "bar_time": "2026-12-08T10:50+05:30",
+   "entry_level": 327.7,
+   "price": 329.0
+  }
+ },
+ "stage1_scan": {
+  "completed_session": "2026-12-08",
+  "last_scanned_at": "2026-12-09T03:05:46+05:30",
+  "week": "2026-12-07"
  }
 }
