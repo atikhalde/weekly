@@ -154,12 +154,16 @@ jobs:
           cfg = load_config("config.yaml")
           own = pea.load_json(cfg.paths["pullback_state"])
           b = own.get("breadth_cache") or {}
+          s1 = own.get("stage1_scan") or {}
+          s1_sess = s1.get("completed_session") or s1.get("intraday_session") or "-"
           open_book = own.get("open") or []
           closed_book = own.get("closed") or []
 
           print("## V2 Pullback Turn Entry & Chandelier Runner — Live Book\n")
           print(
               f"- **Last Pass:** `{own.get('last_run', '-')}` (`{own.get('last_run_at', '-')}`)\n"
+              f"- **Stage-1 Silent 26W Feeder:** through `{s1_sess}` "
+              f"(week `{s1.get('week', '-')}`, self-discovered: `{len(own.get('stage1_breakouts') or {})}`)\n"
               f"- **Pure-Equity NSE Breadth (`> EMA50`):** `{b.get('pct_above_ema50', '-')}%` "
               f"(session `{b.get('session', '-')}`, gate `>= 42.0%`)\n"
               f"- **Open Runner Positions:** `{len(open_book)}` | **Closed Trades:** `{len(closed_book)}`\n"
@@ -179,7 +183,11 @@ jobs:
               print("")
 
           snap_lookup, _ = pea._load_snapshot_lookup(cfg.paths["snapshot"], cfg.paths["mcap"])
-          cycles = pea.discover_cycles(cfg.paths["state"], snap_lookup, cfg.paths["ob_state"], as_of=pea.session_date(), max_cycle_age_days=14)
+          as_of_summary = max(pea.session_date(), pea.datetime.now(pea.IST).date())
+          cycles = pea.discover_cycles(
+              cfg.paths["state"], snap_lookup, cfg.paths["ob_state"],
+              as_of=as_of_summary, max_cycle_age_days=14, own_state=own,
+          )
           pending = [c for c in cycles if f"{c['symbol']}|{c['breakout_session']}" not in (own.get("cycles") or {})]
           if pending:
               print(f"### Active Stage-1 Breakouts Watching for Candle `+2 / +3` Turn ({len(pending)})\n")

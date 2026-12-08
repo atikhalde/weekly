@@ -436,6 +436,8 @@ class PullbackEntry:
     forming_after_ist: str = "14:45"
     confirm_alerts: bool = True
     exit_alerts: bool = True
+    stage1_discover: bool = True
+    stage1_poll_minutes: int = 45
     lookback_days: int = 430
 
     def settings(self):

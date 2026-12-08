@@ -445,7 +445,11 @@ class DhanClient:
         ticker = yahoo_ticker(sym, exchange_segment)
         f_dt = from_dt.astimezone(IST) if from_dt.tzinfo else from_dt.replace(tzinfo=IST)
         t_dt = to_dt.astimezone(IST) if to_dt.tzinfo else to_dt.replace(tzinfo=IST)
-        days = max(1, (t_dt.date() - f_dt.date()).days + 2)
+        days = max(
+            1,
+            (t_dt.date() - f_dt.date()).days + 2,
+            (datetime.now(IST).date() - f_dt.date()).days + 2,
+        )
         range_str = f"{min(max(days, 5), 59)}d"
         url = f"{YAHOO_CHART_BASE}/{urllib.parse.quote(ticker)}?range={range_str}&interval={interval}m"
         try:

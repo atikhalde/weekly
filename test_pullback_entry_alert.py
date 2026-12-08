@@ -882,5 +882,205 @@ def test_intraday_live_tp1_and_stop_alerts_fire_once_during_session(tmp_path, mo
     assert len(fake_tg.messages) == 1
 
 
+def _make_stage1_snap_row(
+    symbol: str,
+    security_id: int,
+    week_start: str = "2026-12-07",
+    entry_level: float = 1000.0,
+    level_52: float = 1000.0,
+    mcap: float = 5000.0,
+) -> dict[str, Any]:
+    return {
+        "symbol": symbol,
+        "security_id": str(security_id),
+        "exchange_segment": "NSE_EQ",
+        "week_start": week_start,
+        "entry_level": str(entry_level),
+        "level_52": str(level_52),
+        "hi_short2": str(entry_level),
+        "close_1": str(entry_level * 0.99),
+        "ema_fast_prev": str(entry_level * 0.90),
+        "ema_fast_len": "20",
+        "ema_slow_prev": str(entry_level * 0.82),
+        "ema_slow_len": "50",
+        "ema_slow_2": str(entry_level * 0.80),
+        "rsi_len": "14",
+        "rsi_avg_gain": "22.0",
+        "rsi_avg_loss": "8.0",
+        "rsi_prev_close": str(entry_level * 0.99),
+        "rsi_1": "68.0",
+        "macd_fast": "12",
+        "macd_slow": "26",
+        "macd_signal": "9",
+        "macd_ema_fast": str(entry_level * 0.92),
+        "macd_ema_slow": str(entry_level * 0.86),
+        "macd_sig": "25.0",
+        "vol_sma_len": "10",
+        "vol_sma_sum_prev": "1000000.0",
+        "g_ema_fast": str(entry_level * 0.90),
+        "g_ema_slow": str(entry_level * 0.82),
+        "g_ema_slow_2": str(entry_level * 0.80),
+        "g_rsi": "68.0",
+        "g_rsi_1": "64.0",
+        "g_hist": "12.0",
+        "prev_daily_close": str(entry_level * 0.99),
+        "prev_daily_open": str(entry_level * 0.97),
+        "mcap": str(mcap),
+        "logic_version": "3",
+    }
+
+
+def test_silent_stage1_discovery_records_breakouts_without_telegram_or_state_json_writes(tmp_path, monkeypatch):
+    from dhan import IST
+
+    state_scan_initial = {
+        "weeks": {
+            "2026-12-07": {
+                "MONALREADY": {"bar_time": "2026-12-07T09:45+05:30", "price": 1015.0},
+            }
+        },
+        "breakout_alerts": {
+            "MONALREADY": {"bar_time": "2026-12-07T09:45+05:30", "price": 1015.0, "entry_level": 1000.0},
+            "LOCKED26W": {"bar_time": "2026-10-15T10:00+05:30", "price": 1020.0, "entry_level": 1000.0},
+        },
+        "updated_at": "2026-12-07T09:30:53",
+    }
+    snap_rows = [
+        _make_stage1_snap_row("FRESHBRK", 9001, entry_level=1000.0, level_52=1000.0, mcap=6500.0),
+        _make_stage1_snap_row("MONALREADY", 9002, entry_level=1000.0, level_52=1000.0, mcap=8000.0),
+        _make_stage1_snap_row("LOCKED26W", 9003, entry_level=1000.0, level_52=1000.0, mcap=7000.0),
+        _make_stage1_snap_row("SMALLCAP", 9004, entry_level=1000.0, level_52=1000.0, mcap=450.0),
+    ]
+    cfg_path = _write_isolated_env(tmp_path, state_scan=state_scan_initial, snap_rows=snap_rows)
+    pd.DataFrame([
+        {"symbol": "FRESHBRK", "mcap_cr": 6500.0},
+        {"symbol": "MONALREADY", "mcap_cr": 8000.0},
+        {"symbol": "LOCKED26W", "mcap_cr": 7000.0},
+        {"symbol": "SMALLCAP", "mcap_cr": 450.0},
+    ]).to_csv(tmp_path / "mcap.csv", index=False)
+
+    state_before_bytes = (tmp_path / "state.json").read_text()
+
+    # FRESHBRK crosses above 1000.0 at 10:15 IST on 2026-12-08 (1012.0), then pulls back
+    # to 996.0 by 15:30 IST -> day high (1015.0) > 1000.0 still catches it cleanly!
+    bars_5m_by_sym = {
+        "FRESHBRK": pd.DataFrame([
+            {"datetime": datetime(2026, 12, 7, 9, 15, tzinfo=IST), "open": 988.0, "high": 994.0, "low": 985.0, "close": 992.0, "volume": 60000.0},
+            {"datetime": datetime(2026, 12, 8, 9, 15, tzinfo=IST), "open": 993.0, "high": 998.0, "low": 991.0, "close": 997.0, "volume": 70000.0},
+            {"datetime": datetime(2026, 12, 8, 10, 15, tzinfo=IST), "open": 998.0, "high": 1015.0, "low": 997.0, "close": 1012.0, "volume": 250000.0},
+            {"datetime": datetime(2026, 12, 8, 15, 25, tzinfo=IST), "open": 1001.0, "high": 1002.0, "low": 995.0, "close": 996.0, "volume": 45000.0},
+        ]),
+        "LOCKED26W": pd.DataFrame([
+            {"datetime": datetime(2026, 12, 8, 9, 15, tzinfo=IST), "open": 995.0, "high": 999.0, "low": 994.0, "close": 998.0, "volume": 50000.0},
+            {"datetime": datetime(2026, 12, 8, 10, 15, tzinfo=IST), "open": 998.0, "high": 1020.0, "low": 998.0, "close": 1016.0, "volume": 200000.0},
+        ]),
+    }
+
+    class Stage1FakeClient(FakeDhanClient):
+        def __init__(self):
+            super().__init__(
+                daily_by_sym={},
+                quotes_by_sid={
+                    "9001": {"open": 993.0, "high": 1015.0, "low": 991.0, "last_price": 996.0, "volume": 365000.0, "session_date": "2026-12-08"},
+                    "9003": {"open": 995.0, "high": 1020.0, "low": 994.0, "last_price": 1016.0, "volume": 250000.0, "session_date": "2026-12-08"},
+                    "9004": {"open": 995.0, "high": 1030.0, "low": 995.0, "last_price": 1025.0, "volume": 100000.0, "session_date": "2026-12-08"},
+                },
+            )
+            self.ohlc_sids_requested: list[int] = []
+
+        def ohlc(self, securities):
+            for sids in securities.values():
+                self.ohlc_sids_requested.extend(sids)
+            return super().ohlc(securities)
+
+        def intraday_candles(self, security_id, exchange_segment, from_dt, to_dt, interval=5, symbol=None):
+            return bars_5m_by_sym.get(str(symbol or "").upper(), pd.DataFrame())
+
+    fake_client = Stage1FakeClient()
+    fake_tg = FakeTelegram(ok=True)
+    monkeypatch.setattr(pea, "_build_client", lambda cfg, no_data: fake_client)
+    monkeypatch.setattr(pea, "build_telegram", lambda cfg, dry_run=False: fake_tg)
+
+    rc = pea.main([
+        "--mode", "postclose",
+        "--config", str(cfg_path),
+        "--today", "2026-12-08",
+        "--now", "2026-12-08T16:15:00+05:30",
+    ])
+    assert rc == 0
+
+    # 1. ZERO raw breakout Telegram messages sent!
+    assert fake_tg.messages == []
+    # 2. state.json is untouched (100% read-only)
+    assert (tmp_path / "state.json").read_text() == state_before_bytes
+    # 3. SMALLCAP (450 Cr < 950 Cr) and MONALREADY (already alerted) were dropped BEFORE ohlc!
+    assert 9004 not in fake_client.ohlc_sids_requested
+    assert 9002 not in fake_client.ohlc_sids_requested
+
+    # 4. FRESHBRK recorded in pullback_entry_state.json; LOCKED26W suppressed by 26w lock
+    own = json.loads((tmp_path / "pullback_entry_state.json").read_text())
+    assert "FRESHBRK|2026-12-08" in own["stage1_breakouts"]
+    assert "LOCKED26W|2026-12-08" not in own["stage1_breakouts"]
+    assert own["stage1_scan"]["completed_session"] == "2026-12-08"
+
+    snap_lookup, _ = pea._load_snapshot_lookup(tmp_path / "weekly_snapshot.csv", tmp_path / "mcap.csv")
+    cycles = pea.discover_cycles(
+        tmp_path / "state.json", snap_lookup, tmp_path / "ob_precision_state.json",
+        as_of=date(2026, 12, 8), max_cycle_age_days=14, own_state=own,
+    )
+    syms = {(c["symbol"], c["breakout_session"]) for c in cycles}
+    assert ("FRESHBRK", "2026-12-08") in syms
+    assert ("MONALREADY", "2026-12-07") in syms
+
+
+def test_intraday_self_heals_missing_prior_session_stage1_when_scan_yml_disabled(tmp_path, monkeypatch):
+    from dhan import IST
+
+    snap_rows = [
+        _make_stage1_snap_row("TUEBRK", 9101, entry_level=500.0, level_52=500.0, mcap=4200.0),
+    ]
+    cfg_path = _write_isolated_env(tmp_path, state_scan={"weeks": {}}, snap_rows=snap_rows)
+    pd.DataFrame([{"symbol": "TUEBRK", "mcap_cr": 4200.0}]).to_csv(tmp_path / "mcap.csv", index=False)
+
+    bars_5m = pd.DataFrame([
+        {"datetime": datetime(2026, 12, 8, 9, 15, tzinfo=IST), "open": 495.0, "high": 498.0, "low": 494.0, "close": 497.0, "volume": 50000.0},
+        {"datetime": datetime(2026, 12, 8, 11, 0, tzinfo=IST), "open": 498.0, "high": 508.0, "low": 497.5, "close": 506.0, "volume": 180000.0},
+    ])
+
+    class CatchupStage1Client(FakeDhanClient):
+        def __init__(self):
+            super().__init__(
+                daily_by_sym={},
+                quotes_by_sid={
+                    "9101": {"open": 504.0, "high": 507.0, "low": 501.0, "last_price": 503.0, "volume": 90000.0, "session_date": "2026-12-09"},
+                },
+            )
+            self.intraday_calls = 0
+
+        def intraday_candles(self, security_id, exchange_segment, from_dt, to_dt, interval=5, symbol=None):
+            self.intraday_calls += 1
+            return bars_5m[bars_5m["datetime"] <= to_dt].reset_index(drop=True)
+
+    fake_client = CatchupStage1Client()
+    fake_tg = FakeTelegram(ok=True)
+    monkeypatch.setattr(pea, "_build_client", lambda cfg, no_data: fake_client)
+    monkeypatch.setattr(pea, "build_telegram", lambda cfg, dry_run=False: fake_tg)
+
+    # Wednesday 2026-12-09 @ 09:30 IST: Tuesday 2026-12-08 Stage-1 wasn't scanned yet -> auto-catches up!
+    rc1 = pea.main(["--mode", "intraday", "--config", str(cfg_path), "--now", "2026-12-09T09:30:00+05:30"])
+    assert rc1 == 0
+    assert fake_tg.messages == []
+    own = json.loads((tmp_path / "pullback_entry_state.json").read_text())
+    assert "TUEBRK|2026-12-08" in own["stage1_breakouts"]
+    assert own["stage1_scan"]["completed_session"] == "2026-12-08"
+    assert fake_client.intraday_calls == 1
+
+    # Next 15m tick at 09:45 IST sees completed_session == 2026-12-08 and does 0 redundant Stage-1 scans
+    rc2 = pea.main(["--mode", "intraday", "--config", str(cfg_path), "--now", "2026-12-09T09:45:00+05:30"])
+    assert rc2 == 0
+    assert fake_client.intraday_calls == 1
+
+
+
 
 

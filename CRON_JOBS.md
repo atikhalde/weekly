@@ -197,12 +197,14 @@ lock (`High - 3.8×ATR14` after `+2.0R`), and final exit.
 | 6a | NSE V2 pullback entry — intraday | `pullback_entry_alert.yml/dispatches` | **15:16 IST** (pre-close forming heads-up) |
 | 6b | NSE V2 pullback entry — postclose | `pullback_entry_alert.yml/dispatches` | **16:15 IST** (confirmed EOD entry + TP1/runner/exit alerts) |
 
-Everything else is identical to your existing scan job (`POST`, same headers,
-`{"ref":"main"}`). When `inputs.mode` is blank or `"auto"`, `09:15–15:30 IST`
-runs `intraday` and outside market hours runs `postclose`; an explicit
-`intraday` trigger outside `09:15–15:35 IST` (or on an NSE holiday) safely skips
-stale quotes unless `force: true` is passed. Its book is isolated in
-`pullback_entry_state.json`.
+Runs `intraday` during `09:15–15:30 IST` and `postclose` outside market hours
+when `inputs.mode` is blank or `"auto"`; an explicit `intraday` trigger outside
+`09:15–15:35 IST` (or on an NSE holiday) safely skips stale quotes unless
+`force: true` is passed. With `stage1_discover: true` (default), it also
+silently discovers each day's fresh Stage-1 `26W` breakouts directly from
+`weekly_snapshot.csv` + 5m bars (`strategy.replay_week`) into
+`pullback_entry_state.json` — so `Intraday Scan (5m)` (`scan.yml`) can stay
+disabled with **zero raw breakout Telegram noise** and no second cron job.
 
 ### Why 15:18 and not 15:20
 
