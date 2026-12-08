@@ -1087,6 +1087,243 @@ def test_btst_reads_silent_stage1_breakouts_when_scan_yml_disabled():
     assert '"stage1_breakouts"' in btst_src
 
 
+def test_stage1_silent_discovery_exact_parity_and_spike_pullback_vs_scan_py(tmp_path):
+    """
+    Head-to-head equivalence check between `scan.py` (5-minute Intraday Scan)
+    and `pullback_entry_alert.discover_stage1_breakouts` across 6 edge cases:
+      1. MORNING_BRK  : standard morning cross (10:05 IST) -> exact match
+      2. BELL_BRK     : late closing-bell cross (15:25 IST) -> exact match
+      3. DEFER_BRK    : crosses Monday with failed gate (below week_open -> c01=False),
+                        then triggers deferred on Wednesday when c01 turns True -> exact match
+      4. SPIKE_FADE   : crosses at 10:20 IST (506 > 500) then fades to 488 by 15:30 IST ->
+                        caught by continuous 5m scan AND caught by EOD silent Stage-1
+                        (even though a single 15:30 ltp-only prefilter would miss 488 <= 500!)
+      5. REARMED_GAP  : prior 26W lock expired before Monday; Friday closed at 510 (> 500)
+                        and Monday opened at 512 -> NOT a fresh cross -> suppressed in both
+      6. REARMED_FRESH: prior 26W lock expired before Monday; Friday closed at 495 (< 500)
+                        and Monday crossed to 507 -> fresh cross -> caught in both
+    """
+    import scan as scan_mod
+    from config import load_config
+    from dhan import IST
+    from state import AlertState
+
+    snap_rows = [
+        _make_stage1_snap_row("MORNING_BRK", 8001, entry_level=500.0, level_52=500.0, mcap=5000.0),
+        _make_stage1_snap_row("BELL_BRK", 8002, entry_level=500.0, level_52=500.0, mcap=5000.0),
+        _make_stage1_snap_row("DEFER_BRK", 8003, entry_level=500.0, level_52=500.0, mcap=5000.0),
+        _make_stage1_snap_row("SPIKE_FADE", 8004, entry_level=500.0, level_52=500.0, mcap=5000.0),
+        _make_stage1_snap_row("REARMED_GAP", 8005, entry_level=500.0, level_52=500.0, mcap=5000.0),
+        _make_stage1_snap_row("REARMED_FRESH", 8006, entry_level=500.0, level_52=500.0, mcap=5000.0),
+    ]
+    prior_locks = {
+        # Expired ~27 weeks before 2026-12-07 -> eligible_after < week_monday -> seed_previous_close=True
+        "REARMED_GAP": {"bar_time": "2026-05-15T11:00+05:30", "price": 460.0, "entry_level": 450.0},
+        "REARMED_FRESH": {"bar_time": "2026-05-15T11:00+05:30", "price": 460.0, "entry_level": 450.0},
+    }
+    cfg_path = _write_isolated_env(
+        tmp_path,
+        state_scan={"weeks": {}, "breakout_alerts": prior_locks},
+        snap_rows=snap_rows,
+    )
+    pd.DataFrame([{"symbol": r["symbol"], "mcap_cr": 5000.0} for r in snap_rows]).to_csv(
+        tmp_path / "mcap.csv", index=False
+    )
+
+    bars_by_sid = {
+        # 1. Standard morning cross on Wed 2026-12-09 10:05 IST
+        "8001": pd.DataFrame([
+            {"datetime": datetime(2026, 12, 7, 9, 15, tzinfo=IST), "open": 490.0, "high": 495.0, "low": 489.0, "close": 494.0, "volume": 60000.0},
+            {"datetime": datetime(2026, 12, 9, 10, 5, tzinfo=IST), "open": 498.0, "high": 509.0, "low": 497.0, "close": 507.5, "volume": 200000.0},
+        ]),
+        # 2. Late closing-bell cross on Wed 2026-12-09 15:25 IST
+        "8002": pd.DataFrame([
+            {"datetime": datetime(2026, 12, 7, 9, 15, tzinfo=IST), "open": 492.0, "high": 496.0, "low": 491.0, "close": 495.0, "volume": 60000.0},
+            {"datetime": datetime(2026, 12, 9, 15, 25, tzinfo=IST), "open": 499.0, "high": 505.0, "low": 498.5, "close": 504.25, "volume": 220000.0},
+        ]),
+        # 3. Deferred breakout: week_open=508 (gapped up then dipped to 496, crossed 500 at 503 < week_open 508 -> c01 False on Mon;
+        #    on Wed rallies to 512 > week_open 508 while still > 500 -> trig_defer fires!)
+        "8003": pd.DataFrame([
+            {"datetime": datetime(2026, 12, 7, 9, 15, tzinfo=IST), "open": 508.0, "high": 508.5, "low": 494.0, "close": 496.0, "volume": 80000.0},
+            {"datetime": datetime(2026, 12, 7, 11, 0, tzinfo=IST), "open": 496.0, "high": 504.0, "low": 495.5, "close": 503.0, "volume": 90000.0},
+            {"datetime": datetime(2026, 12, 9, 11, 15, tzinfo=IST), "open": 504.0, "high": 514.0, "low": 503.5, "close": 512.0, "volume": 210000.0},
+        ]),
+        # 4. Intraday spike at 10:20 IST (506 > 500) followed by pullback to 488 by 15:25 IST
+        "8004": pd.DataFrame([
+            {"datetime": datetime(2026, 12, 9, 9, 15, tzinfo=IST), "open": 495.0, "high": 498.0, "low": 494.0, "close": 497.0, "volume": 50000.0},
+            {"datetime": datetime(2026, 12, 9, 10, 20, tzinfo=IST), "open": 498.0, "high": 509.0, "low": 497.5, "close": 506.0, "volume": 190000.0},
+            {"datetime": datetime(2026, 12, 9, 15, 25, tzinfo=IST), "open": 494.0, "high": 495.0, "low": 487.0, "close": 488.0, "volume": 70000.0},
+        ]),
+        # 5. Re-armed symbol already above 500 on prior Friday (510) -> Monday 512 is NOT a fresh cross
+        "8005": pd.DataFrame([
+            {"datetime": datetime(2026, 12, 4, 15, 25, tzinfo=IST), "open": 508.0, "high": 512.0, "low": 507.0, "close": 510.0, "volume": 90000.0},
+            {"datetime": datetime(2026, 12, 7, 9, 15, tzinfo=IST), "open": 511.0, "high": 515.0, "low": 510.0, "close": 512.0, "volume": 150000.0},
+        ]),
+        # 6. Re-armed symbol below 500 on prior Friday (495) -> Monday 507 IS a fresh cross
+        "8006": pd.DataFrame([
+            {"datetime": datetime(2026, 12, 4, 15, 25, tzinfo=IST), "open": 493.0, "high": 496.0, "low": 492.0, "close": 495.0, "volume": 90000.0},
+            {"datetime": datetime(2026, 12, 7, 9, 15, tzinfo=IST), "open": 496.0, "high": 509.0, "low": 495.5, "close": 507.0, "volume": 180000.0},
+        ]),
+    }
+
+    # Quotes at Wed 2026-12-09 EOD (note SPIKE_FADE has last_price=488 <= 500, but high=509 > 500!)
+    eod_quotes = {
+        "8001": {"open": 498.0, "high": 509.0, "low": 497.0, "last_price": 507.5, "volume": 200000.0, "session_date": "2026-12-09"},
+        "8002": {"open": 499.0, "high": 505.0, "low": 498.5, "last_price": 504.25, "volume": 220000.0, "session_date": "2026-12-09"},
+        "8003": {"open": 504.0, "high": 514.0, "low": 503.5, "last_price": 512.0, "volume": 210000.0, "session_date": "2026-12-09"},
+        "8004": {"open": 495.0, "high": 509.0, "low": 487.0, "last_price": 488.0, "volume": 310000.0, "session_date": "2026-12-09"},
+        "8005": {"open": 511.0, "high": 515.0, "low": 510.0, "last_price": 512.0, "volume": 150000.0, "session_date": "2026-12-09"},
+        "8006": {"open": 505.0, "high": 509.0, "low": 504.0, "last_price": 507.0, "volume": 180000.0, "session_date": "2026-12-09"},
+    }
+
+    class ParityClient(FakeDhanClient):
+        def __init__(self):
+            super().__init__(daily_by_sym={}, quotes_by_sid=eod_quotes)
+            self.sim_to_dt = None
+
+        def intraday_candles(self, security_id, exchange_segment, from_dt, to_dt, interval=5, symbol=None):
+            df = bars_by_sid.get(str(security_id), pd.DataFrame())
+            if df.empty:
+                return df
+            eff_to = self.sim_to_dt if self.sim_to_dt is not None else to_dt
+            return df[(df["datetime"] >= from_dt) & (df["datetime"] <= eff_to)].reset_index(drop=True)
+
+    cfg = load_config(str(cfg_path))
+    client = ParityClient()
+
+    # A) Reference: run scan.py's exact scan_symbol across every tick of the week
+    ref_state = AlertState(tmp_path / "ref_scan_state.json")
+    ref_state._data["breakout_alerts"] = json.loads(json.dumps(prior_locks))
+    week_dt = pd.Timestamp("2026-12-07")
+    scan_snaps = scan_mod.load_snapshots(cfg, "2026-12-07")
+    ref_found = {}
+    for tick in [
+        datetime(2026, 12, 7, 9, 20, tzinfo=IST),
+        datetime(2026, 12, 7, 11, 5, tzinfo=IST),
+        datetime(2026, 12, 9, 10, 10, tzinfo=IST),
+        datetime(2026, 12, 9, 10, 25, tzinfo=IST),
+        datetime(2026, 12, 9, 11, 20, tzinfo=IST),
+        datetime(2026, 12, 9, 15, 30, tzinfo=IST),
+    ]:
+        client.sim_to_dt = tick
+        for s in scan_snaps:
+            if ref_state.already_alerted("2026-12-07", s.symbol):
+                continue
+            elig = ref_state.breakout_lock_until(s.symbol, weeks=26)
+            _, res = scan_mod.scan_symbol(client, s, cfg, week_dt, eligible_after=elig)
+            if res and res.signals:
+                sig = res.signals[0]
+                if not ref_state.breakout_cooldown_active(sig.symbol, sig.bar_time, 26):
+                    ref_state.mark("2026-12-07", sig.symbol, sig.bar_time, sig.price)
+                    ref_state.mark_breakout_alert(sig.symbol, sig.bar_time, sig.price, sig.entry_level)
+                    ref_found[sig.symbol] = (sig.bar_time.isoformat(timespec="minutes"), round(sig.price, 4))
+    client.sim_to_dt = None
+
+    # B) Silent Stage-1 discovery in pullback_entry_alert.py (single EOD pass on Wed 2026-12-09)
+    own = {}
+    added = pea.discover_stage1_breakouts(
+        cfg, client, own,
+        through_date=date(2026, 12, 9),
+        now_ist=datetime(2026, 12, 9, 15, 45, tzinfo=IST),
+        session_complete=True,
+    )
+    silent_found = {r["symbol"]: (r["bar_time"], r["price"]) for r in added}
+
+    expected = {
+        "REARMED_FRESH": ("2026-12-07T09:15+05:30", 507.0),
+        "MORNING_BRK": ("2026-12-09T10:05+05:30", 507.5),
+        "SPIKE_FADE": ("2026-12-09T10:20+05:30", 506.0),
+        "DEFER_BRK": ("2026-12-09T11:15+05:30", 512.0),
+        "BELL_BRK": ("2026-12-09T15:25+05:30", 504.25),
+    }
+    assert ref_found == expected
+    assert silent_found == expected
+    assert "REARMED_GAP" not in silent_found
+
+
+def test_stage1_next_morning_gap_down_catchup_and_transient_error_retry(tmp_path):
+    """
+    Verifies two critical anti-miss safeguards:
+      1. If Wednesday's EOD run is missed and Thursday 09:30 IST catches up Wednesday
+         while the stock gapped down -8% below entry_level on Thursday morning,
+         `_prefilter_stage1` widens headroom (0.85) because `through_date < now_ist.date()`
+         and still catches Wednesday's breakout!
+      2. If a live-quoted candidate hits a transient 5m fetch error on the first postclose
+         attempt, `completed_session` is NOT stamped so the next postclose tick retries
+         automatically and captures the breakout!
+    """
+    from config import load_config
+    from dhan import IST
+
+    snap_rows = [
+        _make_stage1_snap_row("WED_GAPDOWN", 8101, entry_level=1000.0, level_52=1000.0, mcap=6000.0),
+    ]
+    cfg_path = _write_isolated_env(tmp_path, state_scan={"weeks": {}}, snap_rows=snap_rows)
+    pd.DataFrame([{"symbol": "WED_GAPDOWN", "mcap_cr": 6000.0}]).to_csv(tmp_path / "mcap.csv", index=False)
+
+    wed_bars = pd.DataFrame([
+        {"datetime": datetime(2026, 12, 9, 9, 15, tzinfo=IST), "open": 990.0, "high": 996.0, "low": 988.0, "close": 994.0, "volume": 50000.0},
+        {"datetime": datetime(2026, 12, 9, 14, 10, tzinfo=IST), "open": 995.0, "high": 1018.0, "low": 994.0, "close": 1012.0, "volume": 180000.0},
+    ])
+
+    class FlakyThenOkClient(FakeDhanClient):
+        def __init__(self, quotes):
+            super().__init__(daily_by_sym={}, quotes_by_sid=quotes)
+            self.fail_next = True
+
+        def intraday_candles(self, security_id, exchange_segment, from_dt, to_dt, interval=5, symbol=None):
+            if self.fail_next:
+                self.fail_next = False
+                raise RuntimeError("simulated transient Yahoo 429")
+            return wed_bars[(wed_bars["datetime"] >= from_dt) & (wed_bars["datetime"] <= to_dt)].reset_index(drop=True)
+
+    cfg = load_config(str(cfg_path))
+
+    # Case A: Transient error on Wed 15:31 IST -> holds completed_session -> retries at 15:45 IST and catches it!
+    wed_client = FlakyThenOkClient({
+        "8101": {"open": 990.0, "high": 1018.0, "low": 988.0, "last_price": 1008.0, "volume": 230000.0, "session_date": "2026-12-09"},
+    })
+    own_a = {}
+    added_1 = pea.discover_stage1_breakouts(
+        cfg, wed_client, own_a,
+        through_date=date(2026, 12, 9),
+        now_ist=datetime(2026, 12, 9, 15, 31, tzinfo=IST),
+        session_complete=True,
+    )
+    assert added_1 == []
+    assert own_a["stage1_scan"].get("completed_session") != "2026-12-09"
+    assert own_a["stage1_scan"].get("pending_retry_errors") == 1
+
+    added_2 = pea.discover_stage1_breakouts(
+        cfg, wed_client, own_a,
+        through_date=date(2026, 12, 9),
+        now_ist=datetime(2026, 12, 9, 15, 45, tzinfo=IST),
+        session_complete=True,
+    )
+    assert len(added_2) == 1
+    assert added_2[0]["symbol"] == "WED_GAPDOWN"
+    assert own_a["stage1_scan"]["completed_session"] == "2026-12-09"
+    assert "pending_retry_errors" not in own_a["stage1_scan"]
+
+    # Case B: Tuesday was completed ("2026-12-08"), Wednesday was skipped, and Thursday morning
+    # 09:30 IST catches up Wednesday while Thursday morning quote gapped down to 920 (-8% vs 1000)!
+    thu_client = FlakyThenOkClient({
+        "8101": {"open": 925.0, "high": 928.0, "low": 915.0, "last_price": 920.0, "volume": 40000.0, "session_date": "2026-12-10"},
+    })
+    thu_client.fail_next = False
+    own_b = {"stage1_scan": {"week": "2026-12-07", "completed_session": "2026-12-08"}}
+    added_b = pea.discover_stage1_breakouts(
+        cfg, thu_client, own_b,
+        through_date=date(2026, 12, 9),
+        now_ist=datetime(2026, 12, 10, 9, 30, tzinfo=IST),
+        session_complete=True,
+    )
+    assert len(added_b) == 1
+    assert added_b[0]["symbol"] == "WED_GAPDOWN"
+    assert added_b[0]["breakout_session"] == "2026-12-09"
+
+
+
 
 
 

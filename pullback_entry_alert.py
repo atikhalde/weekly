@@ -899,15 +899,23 @@ def _stage1_cooldown_active(
 
 
 def _prefilter_stage1(
-    client, snaps: list[WeeklySnapshot], cfg, missed_prior_days: bool = False
+    client,
+    snaps: list[WeeklySnapshot],
+    cfg,
+    through_date: date,
+    now_ist: datetime,
+    missed_prior_days: bool = False,
 ) -> list[WeeklySnapshot]:
     """
     Lossless Stage-1 prefilter:
       1. Drop symbols whose resolved `mcap` is strictly below `c12`'s floor
          (week-constant, so they can never pass `evaluate_bar`).
       2. Fetch bulk `ohlc` quotes and check `max(high, last_price)` against
-         `entry_level * headroom`, catching intraday 26W crosses even when
-         price pulled back before the 15:30 IST close.
+         `level * headroom`, catching intraday 26W crosses even when price
+         pulled back before the 15:30 IST close. When catching up a prior
+         session (`through_date < now_ist.date()` or a quote dated on another
+         session), widens `headroom` to `0.85` so prior-day breakouts that
+         pulled back are never dropped before 5m replay.
     """
     local_snaps = snaps
     if getattr(cfg.strategy, "use_mcap", False):
@@ -920,7 +928,7 @@ def _prefilter_stage1(
         ]
 
     if not getattr(cfg.runtime, "prefilter", True) or not local_snaps:
-        return local_snaps
+        return local_snaps, {s.symbol.upper() for s in local_snaps}
 
     by_seg: dict[str, list[int]] = {}
     index: dict[tuple[str, str], WeeklySnapshot] = {}
@@ -957,26 +965,39 @@ def _prefilter_stage1(
                     }
 
     base_hr = 1.0 - float(getattr(cfg.runtime, "prefilter_headroom_pct", 0.0)) / 100.0
-    headroom = min(base_hr, 0.88) if missed_prior_days else base_hr
+    trig_mode = str(getattr(cfg.strategy, "trigger_level", "entry") or "entry").lower()
+    through_iso = through_date.isoformat()
+    is_hist_catchup = through_date < now_ist.date() or missed_prior_days
 
     keep: list[WeeklySnapshot] = list(passthrough)
+    live_quoted: set[str] = set()
     for (seg, sid), snap in index.items():
         q = (quotes.get(seg) or {}).get(sid)
         if not q:
             keep.append(snap)
             continue
         px_ref = max(float(q.get("high") or 0.0), float(q.get("last_price") or 0.0))
-        if px_ref <= 0:
+        if px_ref <= 0 or math.isinf(px_ref):
             keep.append(snap)
+            if math.isinf(px_ref):
+                live_quoted.add(snap.symbol.upper())
             continue
+        q_sess = str(q.get("session_date") or "")[:10]
+        headroom = (
+            min(base_hr, 0.85)
+            if (is_hist_catchup or (q_sess and q_sess != through_iso))
+            else base_hr
+        )
+        lvl_ref = float(snap.hi_short2 if trig_mode == "hi_short2" else snap.entry_level)
         if px_ref <= float(cfg.strategy.min_price) * headroom:
             continue
-        if px_ref <= float(snap.entry_level) * headroom:
+        if px_ref <= lvl_ref * headroom:
             continue
         if getattr(cfg.strategy, "req52", False) and px_ref <= float(snap.level_52) * headroom:
             continue
+        live_quoted.add(snap.symbol.upper())
         keep.append(snap)
-    return keep
+    return keep, live_quoted
 
 
 def _scan_stage1_symbol(
@@ -1073,7 +1094,10 @@ def discover_stage1_breakouts(
         and str(scan_state._data.get("updated_at") or "")[:10] < prev_in_week.isoformat()
     )
 
-    candidates = _prefilter_stage1(client, snaps, cfg, missed_prior_days=missed_prior)
+    candidates, live_quoted = _prefilter_stage1(
+        client, snaps, cfg,
+        through_date=through_date, now_ist=now_ist, missed_prior_days=missed_prior,
+    )
     through_dt = (
         min(now_ist + timedelta(minutes=5), datetime.combine(through_date, dtime(15, 35), tzinfo=IST))
         if through_date == now_ist.date() and not session_complete
@@ -1085,6 +1109,7 @@ def discover_stage1_breakouts(
     snap_by_sym = {s.symbol.upper(): s for s in candidates}
 
     found_sigs = []
+    live_cand_errors = 0
     with ThreadPoolExecutor(max_workers=max_w) as pool:
         futs = {
             pool.submit(
@@ -1098,6 +1123,8 @@ def discover_stage1_breakouts(
             try:
                 _, res = fut.result()
             except Exception as exc:  # noqa: BLE001
+                if snap.symbol.upper() in live_quoted:
+                    live_cand_errors += 1
                 log.warning("stage1 %s: %s", snap.symbol, str(exc)[:140])
                 continue
             if not res or not res.signals:
@@ -1137,10 +1164,18 @@ def discover_stage1_breakouts(
     if not symbols_filter:
         s1_meta["week"] = week
         s1_meta["last_scanned_at"] = now_ist.isoformat(timespec="seconds")
-        if session_complete:
-            s1_meta["completed_session"] = through_date.isoformat()
+        if live_cand_errors > 0:
+            log.warning(
+                "stage1: %d live-quoted candidate(s) hit 5m fetch errors on %s - holding session stamp for automatic retry",
+                live_cand_errors, through_date.isoformat(),
+            )
+            s1_meta["pending_retry_errors"] = live_cand_errors
         else:
-            s1_meta["intraday_session"] = through_date.isoformat()
+            s1_meta.pop("pending_retry_errors", None)
+            if session_complete:
+                s1_meta["completed_session"] = through_date.isoformat()
+            else:
+                s1_meta["intraday_session"] = through_date.isoformat()
         # Prune self-discovered records older than 8 weeks while keeping 26w locks in stage1_locks
         cutoff_keep = (through_date - timedelta(days=56)).isoformat()
         own["stage1_breakouts"] = {
