@@ -131,11 +131,13 @@ Never places orders.
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 import os
 import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed, wait, FIRST_COMPLETED
 from datetime import datetime, time as dtime, timedelta
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -2019,10 +2021,26 @@ def main() -> int:
     # The LTP call is shared with the anticipation pass below, so this adds
     # one bulk request, not two.
     state = AlertState(cfg.paths["state"])
+    pb_stage1: dict[str, dict] = {}
+    pb_path = cfg.paths.get("pullback_state")
+    if pb_path and Path(pb_path).exists():
+        try:
+            pb_raw = json.loads(Path(pb_path).read_text())
+            for rec_pb in (pb_raw.get("stage1_breakouts") or {}).values():
+                if isinstance(rec_pb, dict) and str(rec_pb.get("week") or "")[:10] == week_s:
+                    sym_pb = str(rec_pb.get("symbol") or "").strip().upper()
+                    if sym_pb and (
+                        sym_pb not in pb_stage1
+                        or str(rec_pb.get("bar_time") or "") < str(pb_stage1[sym_pb].get("bar_time") or "")
+                    ):
+                        pb_stage1[sym_pb] = rec_pb
+        except (OSError, ValueError):
+            pass
+
     today_str = f"{now:%Y-%m-%d}"
     fired, stale = [], []
     for s in snaps:
-        rec = state.alert_record(week_s, s.symbol)
+        rec = state.alert_record(week_s, s.symbol) or pb_stage1.get(s.symbol.upper())
         if not rec:
             continue
         bar = str(rec.get("bar_time", ""))[:10]

@@ -1536,6 +1536,7 @@ def run_intraday(cfg, args, tg, state_path: Path) -> int:
         week_mon_prev = week_start_of(prev_sess).date().isoformat()
         has_unscanned_prev_stage1 = (
             bool(settings.stage1_discover)
+            and not bool(getattr(args, "no_data", False))
             and prev_iso >= week_mon_prev
             and s1_done_prev < prev_iso
             and _has_usable_stage1_snapshot(cfg, week_mon_prev)
