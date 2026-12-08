@@ -58,9 +58,9 @@ import logging
 import math
 import os
 import sys
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time as dtime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -71,6 +71,7 @@ import pandas as pd
 
 from config import load_config
 from dhan import DhanClient, DhanError
+from mcap import load_table as load_mcap_table
 from pullback_backtest import (
     BreakoutEvent,
     PullbackParams,
@@ -78,7 +79,8 @@ from pullback_backtest import (
     causal_daily_features,
     evaluate_pullback_event,
 )
-from strategy import build_weekly_bars
+from state import AlertState
+from strategy import LOGIC_VERSION, WeeklySnapshot, build_weekly_bars, replay_week, week_start_of
 from telegram import _esc, _fmt, build_telegram
 
 ROOT = Path(__file__).resolve().parent
@@ -116,6 +118,8 @@ class AlertSettings:
     forming_after_ist: str = "14:45"
     confirm_alerts: bool = True
     exit_alerts: bool = True
+    stage1_discover: bool = True
+    stage1_poll_minutes: int = 45
     lookback_days: int = 430
 
 
@@ -771,6 +775,388 @@ def _load_snapshot_lookup(snap_path: Path, mcap_path: Path) -> tuple[dict[str, d
     return lookup, snap_df
 
 
+STAGE1_QUOTE_BATCH = 1000
+
+
+def _has_usable_stage1_snapshot(cfg, week: str) -> bool:
+    snap_path = cfg.paths["snapshot"]
+    if not snap_path.exists():
+        return False
+    try:
+        df = pd.read_csv(snap_path, dtype=str, usecols=["week_start", "logic_version"])
+    except Exception:  # noqa: BLE001
+        return False
+    for _, row in df.iterrows():
+        raw_lv = str(row.get("logic_version", "")).strip()
+        try:
+            lv = int(float(raw_lv)) if raw_lv not in ("", "nan") else None
+        except ValueError:
+            lv = None
+        if lv == LOGIC_VERSION and str(row.get("week_start", "")).strip() == week:
+            return True
+    return False
+
+
+def _load_stage1_snapshots(
+    cfg, week: str, symbols_filter: set[str] | None = None
+) -> list[WeeklySnapshot]:
+    """Load current-week `WeeklySnapshot` rows (`LOGIC_VERSION`) + live `mcap.csv`."""
+    snap_path = cfg.paths["snapshot"]
+    if not snap_path.exists():
+        return []
+    try:
+        df = pd.read_csv(snap_path, dtype=str)
+    except Exception as exc:  # noqa: BLE001
+        log.warning("stage1: could not read %s: %s", snap_path.name, exc)
+        return []
+
+    snaps: list[WeeklySnapshot] = []
+    for row in df.to_dict("records"):
+        raw_lv = str(row.get("logic_version", "")).strip()
+        try:
+            row_lv = int(float(raw_lv)) if raw_lv not in ("", "nan") else None
+        except ValueError:
+            row_lv = None
+        if row_lv != LOGIC_VERSION or str(row.get("week_start", "")).strip() != week:
+            continue
+        sym = str(row.get("symbol") or "").strip().upper()
+        if symbols_filter and sym not in symbols_filter:
+            continue
+        try:
+            snaps.append(WeeklySnapshot.from_row(row))
+        except (KeyError, ValueError):
+            continue
+
+    if not snaps:
+        if len(df) >= 100 and not symbols_filter:
+            log.warning(
+                "stage1: no usable rows in %s for week %s at logic_version %d "
+                "(run Weekly Snapshot workflow to refresh)",
+                snap_path.name, week, LOGIC_VERSION,
+            )
+        return []
+
+    if getattr(cfg.strategy, "use_mcap", False):
+        caps = load_mcap_table(cfg.paths["mcap"])
+        if caps:
+            for s in snaps:
+                cap = caps.get(s.symbol.upper())
+                if cap is not None:
+                    s.mcap = cap
+    return snaps
+
+
+def _stage1_already_recorded(
+    sym: str, week: str, scan_state: AlertState, own: dict[str, Any]
+) -> bool:
+    sym_u = sym.strip().upper()
+    if scan_state.already_alerted(week, sym_u):
+        return True
+    for rec in (own.get("stage1_breakouts") or {}).values():
+        if (
+            isinstance(rec, dict)
+            and str(rec.get("symbol") or "").strip().upper() == sym_u
+            and str(rec.get("week") or "")[:10] == week
+        ):
+            return True
+    return False
+
+
+def _stage1_lock_until(
+    sym: str, scan_state: AlertState, own: dict[str, Any], cooldown_weeks: int
+) -> datetime | None:
+    if int(cooldown_weeks or 0) <= 0:
+        return None
+    sym_u = sym.strip().upper()
+    candidates: list[datetime] = []
+    for rec in (
+        scan_state.breakout_record(sym_u),
+        (own.get("stage1_locks") or {}).get(sym_u),
+    ):
+        if not isinstance(rec, dict):
+            continue
+        try:
+            candidates.append(datetime.fromisoformat(str(rec.get("bar_time") or "")))
+        except ValueError:
+            continue
+    if not candidates:
+        return None
+    latest = max(candidates, key=lambda dt: dt.astimezone(IST) if dt.tzinfo else dt.replace(tzinfo=IST))
+    return latest + timedelta(weeks=int(cooldown_weeks))
+
+
+def _stage1_cooldown_active(
+    sym: str, at: datetime, scan_state: AlertState, own: dict[str, Any], cooldown_weeks: int
+) -> bool:
+    until = _stage1_lock_until(sym, scan_state, own, cooldown_weeks)
+    if until is None:
+        return False
+    if at.tzinfo is None and until.tzinfo is not None:
+        at = at.replace(tzinfo=until.tzinfo)
+    elif at.tzinfo is not None and until.tzinfo is None:
+        until = until.replace(tzinfo=at.tzinfo)
+    return at < until
+
+
+def _prefilter_stage1(
+    client, snaps: list[WeeklySnapshot], cfg, missed_prior_days: bool = False
+) -> list[WeeklySnapshot]:
+    """
+    Lossless Stage-1 prefilter:
+      1. Drop symbols whose resolved `mcap` is strictly below `c12`'s floor
+         (week-constant, so they can never pass `evaluate_bar`).
+      2. Fetch bulk `ohlc` quotes and check `max(high, last_price)` against
+         `entry_level * headroom`, catching intraday 26W crosses even when
+         price pulled back before the 15:30 IST close.
+    """
+    local_snaps = snaps
+    if getattr(cfg.strategy, "use_mcap", False):
+        floor_mcap = float(cfg.strategy.min_mcap) * (
+            1.0 - float(getattr(cfg.strategy, "mcap_margin_pct", 0.0)) / 100.0
+        )
+        local_snaps = [
+            s for s in snaps
+            if s.mcap is None or float(s.mcap) >= floor_mcap
+        ]
+
+    if not getattr(cfg.runtime, "prefilter", True) or not local_snaps:
+        return local_snaps
+
+    by_seg: dict[str, list[int]] = {}
+    index: dict[tuple[str, str], WeeklySnapshot] = {}
+    passthrough: list[WeeklySnapshot] = []
+    for s in local_snaps:
+        sid_s = str(s.security_id).strip()
+        if sid_s.isdigit():
+            by_seg.setdefault(s.exchange_segment, []).append(int(sid_s))
+            index[(s.exchange_segment, sid_s)] = s
+        else:
+            passthrough.append(s)
+
+    quotes: dict[str, dict[str, dict[str, Any]]] = {}
+    for seg, ids in by_seg.items():
+        for i in range(0, len(ids), STAGE1_QUOTE_BATCH):
+            chunk = ids[i : i + STAGE1_QUOTE_BATCH]
+            try:
+                if hasattr(client, "ohlc"):
+                    part = client.ohlc({seg: chunk})
+                    for s_k, m in (part or {}).items():
+                        quotes.setdefault(s_k, {}).update(m)
+                elif hasattr(client, "ltp"):
+                    part_ltp = client.ltp({seg: chunk})
+                    for s_k, m_ltp in (part_ltp or {}).items():
+                        for k_id, v_px in (m_ltp or {}).items():
+                            quotes.setdefault(s_k, {})[str(k_id)] = {
+                                "last_price": float(v_px), "high": float(v_px),
+                            }
+            except Exception as exc:  # noqa: BLE001
+                log.warning("stage1 quote batch failed (%s) - failing open: %s", seg, str(exc)[:140])
+                for sid in chunk:
+                    quotes.setdefault(seg, {})[str(sid)] = {
+                        "last_price": float("inf"), "high": float("inf"),
+                    }
+
+    base_hr = 1.0 - float(getattr(cfg.runtime, "prefilter_headroom_pct", 0.0)) / 100.0
+    headroom = min(base_hr, 0.88) if missed_prior_days else base_hr
+
+    keep: list[WeeklySnapshot] = list(passthrough)
+    for (seg, sid), snap in index.items():
+        q = (quotes.get(seg) or {}).get(sid)
+        if not q:
+            keep.append(snap)
+            continue
+        px_ref = max(float(q.get("high") or 0.0), float(q.get("last_price") or 0.0))
+        if px_ref <= 0:
+            keep.append(snap)
+            continue
+        if px_ref <= float(cfg.strategy.min_price) * headroom:
+            continue
+        if px_ref <= float(snap.entry_level) * headroom:
+            continue
+        if getattr(cfg.strategy, "req52", False) and px_ref <= float(snap.level_52) * headroom:
+            continue
+        keep.append(snap)
+    return keep
+
+
+def _scan_stage1_symbol(
+    client,
+    snap: WeeklySnapshot,
+    cfg,
+    week_start_dt: pd.Timestamp,
+    through_dt: datetime,
+    eligible_after: datetime | None = None,
+):
+    """Replay this week's 5m candles through exact Pine logic (`strategy.replay_week`)."""
+    from_dt = datetime.combine(week_start_dt.date(), dtime(9, 0)).replace(tzinfo=IST)
+    seed_previous_close = False
+    if eligible_after is not None:
+        cutoff = pd.Timestamp(eligible_after)
+        cutoff = cutoff.tz_localize(IST) if cutoff.tzinfo is None else cutoff.tz_convert(IST)
+        open_hm = str(getattr(cfg.runtime, "market_open", "09:15") or "09:15").split(":")
+        session_open = datetime.combine(
+            week_start_dt.date(), dtime(int(open_hm[0]), int(open_hm[1]))
+        ).replace(tzinfo=IST)
+        seed_previous_close = cutoff <= pd.Timestamp(session_open)
+
+    fetch_from = from_dt - timedelta(days=7) if seed_previous_close else from_dt
+    bars = client.intraday_candles(
+        snap.security_id, snap.exchange_segment,
+        fetch_from, through_dt,
+        interval=getattr(cfg.runtime, "bar_interval_min", 5),
+        symbol=snap.symbol,
+    )
+    if bars is None or bars.empty:
+        return snap, None
+
+    bar_times = pd.to_datetime(bars["datetime"])
+    if getattr(bar_times.dt, "tz", None) is None:
+        bar_times = bar_times.dt.tz_localize(IST)
+    else:
+        bar_times = bar_times.dt.tz_convert(IST)
+
+    previous_close = None
+    if seed_previous_close:
+        prior = bars[bar_times < pd.Timestamp(from_dt)]
+        if not prior.empty:
+            previous_close = float(prior.iloc[-1]["close"])
+
+    bars = bars[(bar_times >= pd.Timestamp(from_dt)) & (bar_times <= pd.Timestamp(through_dt))].reset_index(drop=True)
+    if bars.empty:
+        return snap, None
+    return snap, replay_week(
+        snap, cfg.strategy, bars,
+        eligible_after=eligible_after,
+        previous_close=previous_close,
+    )
+
+
+def discover_stage1_breakouts(
+    cfg,
+    client,
+    own: dict[str, Any],
+    through_date: date,
+    now_ist: datetime,
+    session_complete: bool,
+    symbols_filter: set[str] | None = None,
+) -> list[dict[str, Any]]:
+    """
+    Silently discover fresh current-week Stage-1 26W momentum breakouts directly
+    from `weekly_snapshot.csv` + 5m bars (`strategy.replay_week`) and record
+    them inside `own['stage1_breakouts']` — zero Stage-1 Telegram alerts and
+    zero writes to `state.json`.
+    """
+    if client is None or not hasattr(client, "intraday_candles"):
+        return []
+
+    week_dt = week_start_of(through_date)
+    week = str(week_dt.date())
+    snaps = _load_stage1_snapshots(cfg, week, symbols_filter=symbols_filter)
+    if not snaps:
+        return []
+
+    scan_state = AlertState(cfg.paths["state"])  # strictly READ-ONLY (never .save())
+    own.setdefault("stage1_breakouts", {})
+    own.setdefault("stage1_locks", {})
+
+    if getattr(cfg.strategy, "one_per_week", True):
+        snaps = [s for s in snaps if not _stage1_already_recorded(s.symbol, week, scan_state, own)]
+
+    prev_in_week = through_date - timedelta(days=1)
+    while prev_in_week.weekday() >= 5:
+        prev_in_week -= timedelta(days=1)
+    s1_meta = dict(own.get("stage1_scan") or {})
+    prev_done = str(s1_meta.get("completed_session") or "")[:10]
+    missed_prior = (
+        prev_in_week >= week_dt.date()
+        and prev_done < prev_in_week.isoformat()
+        and str(scan_state._data.get("updated_at") or "")[:10] < prev_in_week.isoformat()
+    )
+
+    candidates = _prefilter_stage1(client, snaps, cfg, missed_prior_days=missed_prior)
+    through_dt = (
+        min(now_ist + timedelta(minutes=5), datetime.combine(through_date, dtime(15, 35), tzinfo=IST))
+        if through_date == now_ist.date() and not session_complete
+        else datetime.combine(through_date, dtime(15, 35), tzinfo=IST)
+    )
+
+    cooldown_w = int(getattr(cfg.runtime, "breakout_cooldown_weeks", 26) or 26)
+    max_w = max(int(getattr(cfg.runtime, "max_workers", 3) or 3), 1)
+    snap_by_sym = {s.symbol.upper(): s for s in candidates}
+
+    found_sigs = []
+    with ThreadPoolExecutor(max_workers=max_w) as pool:
+        futs = {
+            pool.submit(
+                _scan_stage1_symbol, client, snap, cfg, week_dt, through_dt,
+                _stage1_lock_until(snap.symbol, scan_state, own, cooldown_w),
+            ): snap
+            for snap in candidates
+        }
+        for fut in as_completed(futs):
+            snap = futs[fut]
+            try:
+                _, res = fut.result()
+            except Exception as exc:  # noqa: BLE001
+                log.warning("stage1 %s: %s", snap.symbol, str(exc)[:140])
+                continue
+            if not res or not res.signals:
+                continue
+            for sig in res.signals:
+                found_sigs.append(sig)
+
+    found_sigs.sort(key=lambda s: (s.bar_time, s.symbol))
+    added: list[dict[str, Any]] = []
+    for sig in found_sigs:
+        sym_u = sig.symbol.strip().upper()
+        if getattr(cfg.strategy, "one_per_week", True) and _stage1_already_recorded(sym_u, week, scan_state, own):
+            continue
+        if _stage1_cooldown_active(sym_u, sig.bar_time, scan_state, own, cooldown_w):
+            continue
+        b_dt_s = sig.bar_time.astimezone(IST).date().isoformat() if sig.bar_time.tzinfo else str(sig.bar_time)[:10]
+        snap_ref = snap_by_sym.get(sym_u)
+        rec = {
+            "symbol": sym_u,
+            "security_id": str(sig.security_id or (snap_ref.security_id if snap_ref else "")),
+            "exchange_segment": str(sig.exchange_segment or (snap_ref.exchange_segment if snap_ref else "NSE_EQ")),
+            "week": week,
+            "breakout_session": b_dt_s,
+            "bar_time": sig.bar_time.isoformat(timespec="minutes"),
+            "price": round(float(sig.price), 4),
+            "entry_level": round(float(sig.entry_level), 4),
+            "level_52": round(float(sig.level_52), 4),
+        }
+        own["stage1_breakouts"][f"{sym_u}|{b_dt_s}"] = rec
+        own["stage1_locks"][sym_u] = {
+            "bar_time": sig.bar_time.isoformat(timespec="minutes"),
+            "price": round(float(sig.price), 4),
+            "entry_level": round(float(sig.entry_level), 4),
+        }
+        added.append(rec)
+
+    if not symbols_filter:
+        s1_meta["week"] = week
+        s1_meta["last_scanned_at"] = now_ist.isoformat(timespec="seconds")
+        if session_complete:
+            s1_meta["completed_session"] = through_date.isoformat()
+        else:
+            s1_meta["intraday_session"] = through_date.isoformat()
+        # Prune self-discovered records older than 8 weeks while keeping 26w locks in stage1_locks
+        cutoff_keep = (through_date - timedelta(days=56)).isoformat()
+        own["stage1_breakouts"] = {
+            k: v for k, v in (own.get("stage1_breakouts") or {}).items()
+            if isinstance(v, dict) and str(v.get("breakout_session") or "")[:10] >= cutoff_keep
+        }
+        own["stage1_scan"] = s1_meta
+
+    log.info(
+        "stage1 silent discovery (%s, candidates=%d/%d): +%d new 26W breakout(s)%s",
+        through_date.isoformat(), len(candidates), len(snaps), len(added),
+        f" [{', '.join(r['symbol'] for r in added)}]" if added else "",
+    )
+    return added
+
+
 def discover_cycles(
     state_scan_path: Path,
     snap_lookup: dict[str, dict[str, Any]],
@@ -778,13 +1164,16 @@ def discover_cycles(
     as_of: date,
     max_cycle_age_days: int = 28,
     symbols_filter: set[str] | None = None,
+    own_state: dict[str, Any] | Path | None = None,
 ) -> list[dict[str, Any]]:
     """
-    Collect Stage-1 26W breakouts from `state.json` (plus metadata from
-    `weekly_snapshot.csv` and `ob_precision_state.json`) within `max_cycle_age_days`.
+    Collect Stage-1 26W breakouts from `state.json` AND self-discovered
+    `own_state['stage1_breakouts']` (plus metadata from `weekly_snapshot.csv`
+    and `ob_precision_state.json`) within `max_cycle_age_days`.
     """
     scan_st = load_json(state_scan_path)
     ob_st = load_json(ob_state_path) if ob_state_path.exists() else {}
+    own_dict = load_json(own_state) if isinstance(own_state, Path) else (own_state or {})
     waiting = ob_st.get("waiting") or {}
 
     raw_cycles: dict[tuple[str, str], dict[str, Any]] = {}
@@ -806,6 +1195,14 @@ def discover_cycles(
             continue
         b_dt = str(info.get("bar_time") or "")[:10]
         if len(b_dt) == 10 and (sym, b_dt) not in raw_cycles:
+            raw_cycles[(sym, b_dt)] = dict(info)
+
+    for _ck, info in (own_dict.get("stage1_breakouts") or {}).items():
+        if not isinstance(info, dict):
+            continue
+        sym = str(info.get("symbol") or "").strip().upper()
+        b_dt = str(info.get("breakout_session") or info.get("bar_time") or "")[:10]
+        if sym and len(b_dt) == 10 and (sym, b_dt) not in raw_cycles:
             raw_cycles[(sym, b_dt)] = dict(info)
 
     cutoff_d = as_of - timedelta(days=max_cycle_age_days)
@@ -1135,7 +1532,15 @@ def run_intraday(cfg, args, tg, state_path: Path) -> int:
             and last_run_s.startswith("postclose ")
             and last_run_s.split(" ", 1)[1][:10] < prev_iso
         )
-        if has_lagging_open or has_missed_postclose:
+        s1_done_prev = str((own.get("stage1_scan") or {}).get("completed_session") or "")[:10]
+        week_mon_prev = week_start_of(prev_sess).date().isoformat()
+        has_unscanned_prev_stage1 = (
+            bool(settings.stage1_discover)
+            and prev_iso >= week_mon_prev
+            and s1_done_prev < prev_iso
+            and _has_usable_stage1_snapshot(cfg, week_mon_prev)
+        )
+        if has_lagging_open or has_missed_postclose or has_unscanned_prev_stage1:
             log.info(
                 "intraday: prior completed session %s not yet settled - running EOD catch-up first",
                 prev_iso,
@@ -1159,14 +1564,14 @@ def run_intraday(cfg, args, tg, state_path: Path) -> int:
         r for r in (own.get("open") or [])
         if not sym_filter or str(r.get("symbol") or "").upper() in sym_filter
     ]
-    if not settings.forming_alerts and (not settings.exit_alerts or not open_recs):
+    if not settings.forming_alerts and not settings.stage1_discover and (not settings.exit_alerts or not open_recs):
         log.info("pullback_entry.forming_alerts is false - skipping intraday pass")
         return 0
 
     cycles = discover_cycles(
         cfg.paths["state"], snap_lookup, cfg.paths["ob_state"],
         as_of=today, max_cycle_age_days=settings.max_cycle_age_days,
-        symbols_filter=sym_filter,
+        symbols_filter=sym_filter, own_state=own,
     )
     active_cycles = [
         c for c in cycles
@@ -1180,8 +1585,21 @@ def run_intraday(cfg, args, tg, state_path: Path) -> int:
         bool(getattr(args, "force", False))
         or (now_ist.hour * 60 + now_ist.minute >= forming_min)
     )
+    s1_meta_today = own.get("stage1_scan") or {}
+    need_intraday_stage1 = (
+        bool(settings.stage1_discover)
+        and (in_forming_window or bool(getattr(args, "force", False)))
+        and (
+            bool(getattr(args, "force", False))
+            or (
+                str(s1_meta_today.get("intraday_session") or "")[:10] != today_iso
+                and str(s1_meta_today.get("completed_session") or "")[:10] != today_iso
+            )
+        )
+        and _has_usable_stage1_snapshot(cfg, week_start_of(today).date().isoformat())
+    )
 
-    if not open_recs and (not in_forming_window or not active_cycles):
+    if not open_recs and not need_intraday_stage1 and (not in_forming_window or not active_cycles):
         if settings.forming_alerts and not in_forming_window:
             log.info(
                 "intraday (%s): 0 open positions; %d active Stage-1 breakout(s) queued for >= %s IST pre-close forming window",
@@ -1194,6 +1612,12 @@ def run_intraday(cfg, args, tg, state_path: Path) -> int:
     client = _build_client(cfg, args.no_data)
     if client is None:
         return 0
+
+    if need_intraday_stage1 and hasattr(client, "intraday_candles"):
+        discover_stage1_breakouts(
+            cfg, client, own, through_date=today, now_ist=now_ist,
+            session_complete=False, symbols_filter=sym_filter,
+        )
 
     # 1. Single bulk OHLC quote batch covering open positions + (if in pre-close window) active cycles
     sec_batches: dict[str, list[int]] = {}
@@ -1338,14 +1762,19 @@ def run_intraday(cfg, args, tg, state_path: Path) -> int:
 
     all_msgs = live_msgs + forming_msgs
     all_keys = live_keys + forming_keys
-    if all_msgs and _send_alerts(tg, all_msgs) and not args.dry_run:
-        now_iso = now_ist.isoformat(timespec="seconds")
-        for k in all_keys:
-            _mark(own, k, now_iso=now_iso)
+    if all_msgs:
+        if not _send_alerts(tg, all_msgs):
+            log.error("intraday: Telegram delivery failed - holding state commit for retry")
+            return 1
+        if not args.dry_run:
+            now_iso = now_ist.isoformat(timespec="seconds")
+            for k in all_keys:
+                _mark(own, k, now_iso=now_iso)
+
+    if not args.dry_run and _book_changed(before, own):
         own["last_run"] = f"intraday {today_iso}"
-        own["last_run_at"] = now_iso
-        if _book_changed(before, own):
-            save_state(own, state_path)
+        own["last_run_at"] = now_ist.isoformat(timespec="seconds")
+        save_state(own, state_path)
     return 0
 
 
@@ -1460,11 +1889,24 @@ def run_postclose(cfg, args, tg, state_path: Path) -> int:
             still_open.append(upd)
     own["open"] = still_open
 
+    # ---- STEP 1b: Silent Stage-1 26W breakout discovery (no scan.yml needed) ----
+    s1_done = str((own.get("stage1_scan") or {}).get("completed_session") or "")[:10]
+    if (
+        settings.stage1_discover
+        and client is not None
+        and hasattr(client, "intraday_candles")
+        and (bool(getattr(args, "force", False)) or s1_done != as_of_iso)
+    ):
+        discover_stage1_breakouts(
+            cfg, client, own, through_date=as_of, now_ist=now_ist,
+            session_complete=True, symbols_filter=sym_filter,
+        )
+
     # ---- STEP 2: Evaluate recent Stage-1 26W breakouts for new entries ----
     cycles = discover_cycles(
         cfg.paths["state"], snap_lookup, cfg.paths["ob_state"],
         as_of=as_of, max_cycle_age_days=settings.max_cycle_age_days,
-        symbols_filter=sym_filter,
+        symbols_filter=sym_filter, own_state=own,
     )
     max_window_bars = max(params.entry_bars) + params.max_impulse_bars
 
@@ -1621,12 +2063,13 @@ def run_postclose(cfg, args, tg, state_path: Path) -> int:
 def run_explain(cfg, args, _tg, state_path: Path) -> int:
     settings = alert_settings(cfg)
     as_of = as_date(args.today) or session_date()
+    own = load_json(state_path)
     snap_lookup, snap_df = _load_snapshot_lookup(cfg.paths["snapshot"], cfg.paths["mcap"])
     sym_filter = {s.strip().upper() for s in args.symbols.split(",") if s.strip()} if args.symbols else None
     cycles = discover_cycles(
         cfg.paths["state"], snap_lookup, cfg.paths["ob_state"],
         as_of=as_of, max_cycle_age_days=max(settings.max_cycle_age_days, 45),
-        symbols_filter=sym_filter,
+        symbols_filter=sym_filter, own_state=own,
     )
     print(f"=== V2 PULLBACK ENTRY EXPLAIN (preset={settings.preset}, as_of={as_of}, cycles={len(cycles)}) ===")
     if not cycles:
@@ -1637,7 +2080,6 @@ def run_explain(cfg, args, _tg, state_path: Path) -> int:
         print("No market data client (--no-data).")
         return 0
 
-    own = load_json(state_path)
     params = PullbackParams.from_preset(settings.preset)
     breadth_pct = resolve_market_breadth(
         client, snap_df, dict(own), as_of,
