@@ -451,11 +451,24 @@ class DhanClient:
             (datetime.now(IST).date() - f_dt.date()).days + 2,
         )
         range_str = f"{min(max(days, 5), 59)}d"
-        url = f"{YAHOO_CHART_BASE}/{urllib.parse.quote(ticker)}?range={range_str}&interval={interval}m"
+        path_q = f"{urllib.parse.quote(ticker)}?range={range_str}&interval={interval}m"
+        bases = (YAHOO_CHART_BASE, YAHOO_CHART_BASE.replace("query1.", "query2."))
+        r = None
+        for attempt, base_u in enumerate(bases):
+            try:
+                resp = self._yahoo_session.get(f"{base_u}/{path_q}", timeout=min(self.timeout, 12))
+                if resp.status_code == 200:
+                    r = resp
+                    break
+                if resp.status_code not in (429, 500, 502, 503, 504):
+                    return pd.DataFrame()
+            except Exception:
+                pass
+            if attempt == 0:
+                time.sleep(0.6)
+        if r is None:
+            return pd.DataFrame()
         try:
-            r = self._yahoo_session.get(url, timeout=min(self.timeout, 12))
-            if r.status_code != 200:
-                return pd.DataFrame()
             body = r.json()
             res = (body.get("chart") or {}).get("result")
             if not res:
