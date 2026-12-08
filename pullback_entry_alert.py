@@ -1074,6 +1074,15 @@ def discover_stage1_breakouts(
     week = str(week_dt.date())
     snaps = _load_stage1_snapshots(cfg, week, symbols_filter=symbols_filter)
     if not snaps:
+        if not symbols_filter:
+            log.error(
+                "stage1: STALE SNAPSHOT - 0 usable rows for week %s (logic_version=%d); run Weekly Snapshot workflow",
+                week, LOGIC_VERSION,
+            )
+            s1_stale = dict(own.get("stage1_scan") or {})
+            s1_stale["stale_snapshot_week"] = week
+            s1_stale["last_scanned_at"] = now_ist.isoformat(timespec="seconds")
+            own["stage1_scan"] = s1_stale
         return []
 
     scan_state = AlertState(cfg.paths["state"])  # strictly READ-ONLY (never .save())
@@ -1162,6 +1171,7 @@ def discover_stage1_breakouts(
         added.append(rec)
 
     if not symbols_filter:
+        s1_meta.pop("stale_snapshot_week", None)
         s1_meta["week"] = week
         s1_meta["last_scanned_at"] = now_ist.isoformat(timespec="seconds")
         if live_cand_errors > 0:
@@ -1251,8 +1261,8 @@ def discover_cycles(
 
         snap_info = snap_lookup.get(sym) or {}
         w_info = waiting.get(sym) or {}
-        sec_id = str(snap_info.get("security_id") or w_info.get("security_id") or "")
-        seg = str(snap_info.get("exchange_segment") or w_info.get("exchange_segment") or "NSE_EQ")
+        sec_id = str(info.get("security_id") or snap_info.get("security_id") or w_info.get("security_id") or "")
+        seg = str(info.get("exchange_segment") or snap_info.get("exchange_segment") or w_info.get("exchange_segment") or "NSE_EQ")
 
         lvl_26 = info.get("entry_level")
         if lvl_26 is None and str(w_info.get("breakout_bar") or "")[:10] == b_dt_s:
@@ -1622,14 +1632,27 @@ def run_intraday(cfg, args, tg, state_path: Path) -> int:
         or (now_ist.hour * 60 + now_ist.minute >= forming_min)
     )
     s1_meta_today = own.get("stage1_scan") or {}
+    poll_due = False
+    if int(getattr(settings, "stage1_poll_minutes", 0) or 0) > 0 and s1_meta_today.get("last_scanned_at"):
+        try:
+            last_s1_dt = datetime.fromisoformat(str(s1_meta_today["last_scanned_at"]))
+            if last_s1_dt.tzinfo is None:
+                last_s1_dt = last_s1_dt.replace(tzinfo=IST)
+            poll_due = (now_ist - last_s1_dt).total_seconds() >= int(settings.stage1_poll_minutes) * 60
+        except ValueError:
+            poll_due = False
+
     need_intraday_stage1 = (
         bool(settings.stage1_discover)
         and (in_forming_window or bool(getattr(args, "force", False)))
         and (
             bool(getattr(args, "force", False))
             or (
-                str(s1_meta_today.get("intraday_session") or "")[:10] != today_iso
-                and str(s1_meta_today.get("completed_session") or "")[:10] != today_iso
+                str(s1_meta_today.get("completed_session") or "")[:10] != today_iso
+                and (
+                    str(s1_meta_today.get("intraday_session") or "")[:10] != today_iso
+                    or poll_due
+                )
             )
         )
         and _has_usable_stage1_snapshot(cfg, week_start_of(today).date().isoformat())
@@ -2148,13 +2171,19 @@ def run_explain(cfg, args, _tg, state_path: Path) -> int:
     return 0
 
 
-def run_digest(_cfg, _args, _tg, state_path: Path) -> int:
+def run_digest(cfg, _args, _tg, state_path: Path) -> int:
     own = load_json(state_path)
     open_list = own.get("open") or []
     closed_list = own.get("closed") or []
     b_cache = own.get("breadth_cache") or {}
+    s1 = own.get("stage1_scan") or {}
+    scan_upd = str((load_json(cfg.paths["state"]).get("updated_at") or ""))[:10]
+    s1_sess = s1.get("completed_session") or s1.get("intraday_session") or scan_upd or "-"
+    if s1.get("stale_snapshot_week"):
+        s1_sess = f"STALE_SNAPSHOT({s1['stale_snapshot_week']})"
     print(
         f"V2 Pullback Entry Book — Open: {len(open_list)} | Closed: {len(closed_list)} | "
+        f"Stage-1 Feeder: {s1_sess} ({len(own.get('stage1_breakouts') or {})} silent) | "
         f"Breadth Cache: {b_cache.get('pct_above_ema50', '-')}% ({b_cache.get('session', '-')})"
     )
     for r in open_list:

@@ -157,6 +157,10 @@ jobs:
           s1 = own.get("stage1_scan") or {}
           scan_upd = str((pea.load_json(cfg.paths["state"]).get("updated_at") or ""))[:10]
           s1_sess = s1.get("completed_session") or s1.get("intraday_session") or scan_upd or "-"
+          if s1.get("stale_snapshot_week"):
+              s1_sess = f"⚠️ STALE_SNAPSHOT ({s1['stale_snapshot_week']} - run Weekly Snapshot)"
+          elif s1.get("pending_retry_errors"):
+              s1_sess = f"{s1_sess} (retrying {s1['pending_retry_errors']} candidate(s))"
           s1_wk = s1.get("week") or str(pea.week_start_of(pea.datetime.now(pea.IST).date()).date())
           open_book = own.get("open") or []
           closed_book = own.get("closed") or []

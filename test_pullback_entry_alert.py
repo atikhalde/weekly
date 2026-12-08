@@ -1323,6 +1323,102 @@ def test_stage1_next_morning_gap_down_catchup_and_transient_error_retry(tmp_path
     assert added_b[0]["breakout_session"] == "2026-12-09"
 
 
+def test_stage1_self_contained_security_id_poll_interval_and_stale_snapshot_flag(tmp_path, monkeypatch, capsys):
+    from config import load_config
+    from dhan import IST
+
+    # 1. Self-contained security_id survives weekly_snapshot.csv rotation
+    cfg_path = _write_isolated_env(tmp_path, state_scan={"weeks": {}}, snap_rows=[])
+    own_rot = {
+        "stage1_breakouts": {
+            "FRIBRK|2026-12-04": {
+                "symbol": "FRIBRK",
+                "security_id": "778899",
+                "exchange_segment": "NSE_EQ",
+                "week": "2026-11-30",
+                "breakout_session": "2026-12-04",
+                "bar_time": "2026-12-04T14:35+05:30",
+                "price": 615.0,
+                "entry_level": 600.0,
+                "level_52": 600.0,
+            }
+        }
+    }
+    cycles = pea.discover_cycles(
+        tmp_path / "state.json", {}, tmp_path / "ob_precision_state.json",
+        as_of=date(2026, 12, 9), max_cycle_age_days=14, own_state=own_rot,
+    )
+    assert len(cycles) == 1
+    assert cycles[0]["symbol"] == "FRIBRK"
+    assert cycles[0]["security_id"] == "778899"
+    assert cycles[0]["recorded_level_26w"] == 600.0
+
+    # 2. Stale snapshot records stale_snapshot_week and digest surfaces it loudly
+    cfg = load_config(str(cfg_path))
+    dummy_client = FakeDhanClient(daily_by_sym={}, quotes_by_sid={})
+    dummy_client.intraday_candles = lambda *a, **k: pd.DataFrame()
+    own_stale = {}
+    pea.discover_stage1_breakouts(
+        cfg, dummy_client, own_stale,
+        through_date=date(2026, 12, 9),
+        now_ist=datetime(2026, 12, 9, 15, 45, tzinfo=IST),
+        session_complete=True,
+    )
+    assert own_stale["stage1_scan"]["stale_snapshot_week"] == "2026-12-07"
+    (tmp_path / "pullback_entry_state.json").write_text(json.dumps(own_stale))
+    assert pea.main(["--mode", "digest", "--config", str(cfg_path), "--dry-run"]) == 0
+    out_txt = capsys.readouterr().out
+    assert "STALE_SNAPSHOT(2026-12-07)" in out_txt
+
+    # 3. Valid snapshot clears stale_snapshot_week and honors stage1_poll_minutes
+    pd.DataFrame([_make_stage1_snap_row("POLLSYM", 8202, entry_level=500.0, level_52=500.0, mcap=5000.0)]).to_csv(
+        tmp_path / "weekly_snapshot.csv", index=False
+    )
+    pd.DataFrame([{"symbol": "POLLSYM", "mcap_cr": 5000.0}]).to_csv(tmp_path / "mcap.csv", index=False)
+    import yaml
+    cfg_data = yaml.safe_load(cfg_path.read_text())
+    cfg_data.setdefault("pullback_entry", {})["forming_after_ist"] = "14:00"
+    cfg_data["pullback_entry"]["stage1_poll_minutes"] = 45
+    cfg_path.write_text(yaml.safe_dump(cfg_data))
+
+    poll_calls = {"n": 0}
+
+    class PollClient(FakeDhanClient):
+        def __init__(self):
+            super().__init__(
+                daily_by_sym={},
+                quotes_by_sid={"8202": {"open": 495.0, "high": 506.0, "low": 494.0, "last_price": 505.0, "volume": 100000.0, "session_date": "2026-12-09"}},
+            )
+
+        def intraday_candles(self, security_id, exchange_segment, from_dt, to_dt, interval=5, symbol=None):
+            poll_calls["n"] += 1
+            return pd.DataFrame([
+                {"datetime": datetime(2026, 12, 9, 9, 15, tzinfo=IST), "open": 495.0, "high": 498.0, "low": 494.0, "close": 497.0, "volume": 50000.0},
+            ])
+
+    pclient = PollClient()
+    monkeypatch.setattr(pea, "_build_client", lambda c, nd: pclient)
+    monkeypatch.setattr(pea, "build_telegram", lambda c, dry_run=False: FakeTelegram(ok=True))
+    (tmp_path / "pullback_entry_state.json").write_text(json.dumps({
+        "stage1_scan": {"week": "2026-12-07", "completed_session": "2026-12-08", "stale_snapshot_week": "2026-12-07"}
+    }))
+
+    # 14:05 IST -> first intraday poll runs and clears stale_snapshot_week
+    assert pea.main(["--mode", "intraday", "--config", str(cfg_path), "--now", "2026-12-09T14:05:00+05:30"]) == 0
+    assert poll_calls["n"] == 1
+    st_after = json.loads((tmp_path / "pullback_entry_state.json").read_text())
+    assert "stale_snapshot_week" not in st_after["stage1_scan"]
+
+    # 14:25 IST (+20m < 45m) -> skipped
+    assert pea.main(["--mode", "intraday", "--config", str(cfg_path), "--now", "2026-12-09T14:25:00+05:30"]) == 0
+    assert poll_calls["n"] == 1
+
+    # 14:55 IST (+50m >= 45m) -> stage1_poll_minutes triggers second poll!
+    assert pea.main(["--mode", "intraday", "--config", str(cfg_path), "--now", "2026-12-09T14:55:00+05:30"]) == 0
+    assert poll_calls["n"] == 2
+
+
+
 
 
 
