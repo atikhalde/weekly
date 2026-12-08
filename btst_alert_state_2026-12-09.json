@@ -1,0 +1,26 @@
+{
+  "date": "2026-12-09",
+  "scan_time": "03:03",
+  "generated_at_ist": "2026-12-09T03:03:52",
+  "too_late": false,
+  "too_early": true,
+  "top3_actionable": [
+    {
+      "symbol": "QUICKHEAL",
+      "badge": "\ud83d\udfe2 Confirmed",
+      "tier": "B",
+      "arm": "aged_B",
+      "pre": 5,
+      "price": 193.81,
+      "qty": 515,
+      "invest": 99812.15,
+      "day_ret": 20.01361905223544,
+      "rvol": 19.620245739740284,
+      "close_pos": 1.0,
+      "prime": "\ud83d\udd25 Prime #2"
+    }
+  ],
+  "next_anticipated": [],
+  "excluded_locked": [],
+  "enterable": true
+}
