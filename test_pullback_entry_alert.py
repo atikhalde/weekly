@@ -1081,6 +1081,13 @@ def test_intraday_self_heals_missing_prior_session_stage1_when_scan_yml_disabled
     assert fake_client.intraday_calls == 1
 
 
+def test_btst_reads_silent_stage1_breakouts_when_scan_yml_disabled():
+    btst_src = (ROOT / "btst.py").read_text()
+    assert 'cfg.paths.get("pullback_state")' in btst_src
+    assert '"stage1_breakouts"' in btst_src
+
+
+
 
 
 

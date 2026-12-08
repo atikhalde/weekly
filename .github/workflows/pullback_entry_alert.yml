@@ -155,7 +155,9 @@ jobs:
           own = pea.load_json(cfg.paths["pullback_state"])
           b = own.get("breadth_cache") or {}
           s1 = own.get("stage1_scan") or {}
-          s1_sess = s1.get("completed_session") or s1.get("intraday_session") or "-"
+          scan_upd = str((pea.load_json(cfg.paths["state"]).get("updated_at") or ""))[:10]
+          s1_sess = s1.get("completed_session") or s1.get("intraday_session") or scan_upd or "-"
+          s1_wk = s1.get("week") or str(pea.week_start_of(pea.datetime.now(pea.IST).date()).date())
           open_book = own.get("open") or []
           closed_book = own.get("closed") or []
 
@@ -163,7 +165,7 @@ jobs:
           print(
               f"- **Last Pass:** `{own.get('last_run', '-')}` (`{own.get('last_run_at', '-')}`)\n"
               f"- **Stage-1 Silent 26W Feeder:** through `{s1_sess}` "
-              f"(week `{s1.get('week', '-')}`, self-discovered: `{len(own.get('stage1_breakouts') or {})}`)\n"
+              f"(week `{s1_wk}`, self-discovered: `{len(own.get('stage1_breakouts') or {})}`)\n"
               f"- **Pure-Equity NSE Breadth (`> EMA50`):** `{b.get('pct_above_ema50', '-')}%` "
               f"(session `{b.get('session', '-')}`, gate `>= 42.0%`)\n"
               f"- **Open Runner Positions:** `{len(open_book)}` | **Closed Trades:** `{len(closed_book)}`\n"
