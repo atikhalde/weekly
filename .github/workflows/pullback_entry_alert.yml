@@ -62,6 +62,8 @@ jobs:
   pullback-entry-alert:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -140,8 +142,10 @@ jobs:
 
       - name: Publish V2 Alert Book & Watchlist Summary
         if: always()
+        shell: bash
         run: |
-          python - << 'PY' >> "$GITHUB_STEP_SUMMARY"
+          set -euo pipefail
+          python - << 'PY' | tee -a "$GITHUB_STEP_SUMMARY"
           import json
           from pathlib import Path
           from config import load_config

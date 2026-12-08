@@ -62,6 +62,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -112,9 +113,18 @@ class AlertSettings:
     max_cycle_age_days: int = 28
     breadth_sample_size: int = 200
     forming_alerts: bool = True
+    forming_after_ist: str = "14:45"
     confirm_alerts: bool = True
     exit_alerts: bool = True
     lookback_days: int = 430
+
+
+def _parse_hhmm_min(hhmm: str, default_min: int = 14 * 60 + 45) -> int:
+    try:
+        h_s, m_s = str(hhmm or "").strip().split(":", 1)
+        return int(h_s) * 60 + int(m_s)
+    except (ValueError, TypeError):
+        return default_min
 
 
 def alert_settings(cfg) -> AlertSettings:
@@ -459,6 +469,45 @@ def format_exit_alert(rec: dict[str, Any], outcome: dict[str, Any]) -> str:
         f"💰 <b>Blended Net:</b> <b>{net_pct:+.2f}%</b> (<b>{r_mult:+.2f}R</b> · "
         f"₹{net_pnl:+,.0f}) · {leg1_note}Runner <b>{run_pct:+.2f}%</b> · "
         f"Peak MFE {float(outcome['mfe_pct']):+.1f}%"
+    )
+
+
+def format_intraday_tp1_alert(rec: dict[str, Any], quote: dict[str, Any], today_iso: str) -> str:
+    sym = rec["symbol"]
+    ent = float(rec["entry"])
+    init_sl = float(rec["initial_stop"])
+    r_dist = max(ent - init_sl, 1e-9)
+    tp1 = float(rec["tp1_price"])
+    post_r = float(rec.get("post_scale_stop_r", -0.5))
+    new_sl = max(init_sl, ent + post_r * r_dist)
+    ltp = float(quote.get("last_price") or tp1)
+    day_hi = max(float(quote.get("high") or tp1), ltp)
+    l1_ret = (tp1 / ent - 1.0) * 100.0
+    sl_ret = (new_sl / ent - 1.0) * 100.0
+    return (
+        f"⚡ <b>V2 INTRADAY TP1 TOUCHED — {_esc(sym)}</b> (+{float(rec.get('scale_out_r', 1.4)):.2f}R)\n"
+        f"Live session <b>{_esc(today_iso)}</b> reached <b>{_fmt(day_hi)}</b> (LTP <b>{_fmt(ltp)}</b>), "
+        f"clearing TP1 <b>{_fmt(tp1)}</b> ({l1_ret:+.2f}%) on <b>{rec.get('leg1_qty', 0)}</b> sh "
+        f"({int(round(float(rec.get('scale_out_weight', 0.35))*100))}%).\n"
+        f"🛡 <b>Action — Raise {rec.get('runner_qty', 0)} sh Runner SL to:</b> "
+        f"<b>{_fmt(new_sl)}</b> ({sl_ret:+.2f}% · {post_r:+.2f}R)\n"
+        f"<i>Official EOD book update & runner trail settle at 16:15 IST.</i>"
+    )
+
+
+def format_intraday_stop_alert(rec: dict[str, Any], quote: dict[str, Any], today_iso: str) -> str:
+    sym = rec["symbol"]
+    ent = float(rec["entry"])
+    cur_sl = float(rec["cur_stop"])
+    ltp = float(quote.get("last_price") or cur_sl)
+    day_lo = min(float(quote.get("low") or ltp), ltp)
+    sl_ret = (cur_sl / ent - 1.0) * 100.0
+    stage = "Runner SL" if rec.get("leg1_hit") else "Initial Smart SL"
+    return (
+        f"⚠️ <b>V2 INTRADAY STOP BREACHED — {_esc(sym)}</b>\n"
+        f"Live session <b>{_esc(today_iso)}</b> low <b>{_fmt(day_lo)}</b> (LTP <b>{_fmt(ltp)}</b>) "
+        f"traded at/below {stage} <b>{_fmt(cur_sl)}</b> ({sl_ret:+.2f}% vs entry {_fmt(ent)}).\n"
+        f"<i>Official EOD close & blended P&L settle at 16:15 IST.</i>"
     )
 
 
@@ -1049,10 +1098,6 @@ def _merge_live_quote_bar(
 
 def run_intraday(cfg, args, tg, state_path: Path) -> int:
     settings = alert_settings(cfg)
-    if not settings.forming_alerts:
-        log.info("pullback_entry.forming_alerts is false - skipping intraday pass")
-        return 0
-
     now_ist = datetime.fromisoformat(args.now) if getattr(args, "now", None) else datetime.now(IST)
     if now_ist.tzinfo is None:
         now_ist = now_ist.replace(tzinfo=IST)
@@ -1069,14 +1114,55 @@ def run_intraday(cfg, args, tg, state_path: Path) -> int:
     today_iso = today.isoformat()
 
     own = load_json(state_path)
-    before = json.loads(json.dumps(own))
     own.setdefault("sent", {})
     own.setdefault("cycles", {})
     own.setdefault("open", [])
     own.setdefault("closed", [])
 
+    # Self-healing EOD catch-up: if a prior completed session (strictly < today)
+    # has not yet been stepped on an open position or if yesterday's postclose
+    # slot was skipped, settle completed prior bars before monitoring today.
+    prev_sess = session_date(datetime(today.year, today.month, today.day, 9, 0, tzinfo=IST))
+    prev_iso = prev_sess.isoformat()
+    if prev_sess < today:
+        has_lagging_open = any(
+            str(r.get("last_checked") or "")[:10] < prev_iso
+            for r in (own.get("open") or [])
+        )
+        last_run_s = str(own.get("last_run") or "")
+        has_missed_postclose = (
+            bool(last_run_s)
+            and last_run_s.startswith("postclose ")
+            and last_run_s.split(" ", 1)[1][:10] < prev_iso
+        )
+        if has_lagging_open or has_missed_postclose:
+            log.info(
+                "intraday: prior completed session %s not yet settled - running EOD catch-up first",
+                prev_iso,
+            )
+            catchup_args = SimpleNamespace(**{**vars(args), "today": prev_iso})
+            rc_catch = run_postclose(cfg, catchup_args, tg, state_path)
+            if rc_catch != 0:
+                return rc_catch
+            if not args.dry_run:
+                own = load_json(state_path)
+                own.setdefault("sent", {})
+                own.setdefault("cycles", {})
+                own.setdefault("open", [])
+                own.setdefault("closed", [])
+
+    before = json.loads(json.dumps(own))
     snap_lookup, snap_df = _load_snapshot_lookup(cfg.paths["snapshot"], cfg.paths["mcap"])
     sym_filter = {s.strip().upper() for s in args.symbols.split(",") if s.strip()} if args.symbols else None
+
+    open_recs = [
+        r for r in (own.get("open") or [])
+        if not sym_filter or str(r.get("symbol") or "").upper() in sym_filter
+    ]
+    if not settings.forming_alerts and (not settings.exit_alerts or not open_recs):
+        log.info("pullback_entry.forming_alerts is false - skipping intraday pass")
+        return 0
+
     cycles = discover_cycles(
         cfg.paths["state"], snap_lookup, cfg.paths["ob_state"],
         as_of=today, max_cycle_age_days=settings.max_cycle_age_days,
@@ -1088,21 +1174,107 @@ def run_intraday(cfg, args, tg, state_path: Path) -> int:
         and not _cycle_handled(own, _cycle_key(c["symbol"], c["breakout_session"]))
         and not _sent(own, f"forming|{c['symbol']}|{today_iso}")
     ]
-    if not active_cycles:
-        log.info("intraday: 0 unsettled recent breakout cycles eligible on %s", today_iso)
+
+    forming_min = _parse_hhmm_min(settings.forming_after_ist)
+    in_forming_window = bool(settings.forming_alerts) and (
+        bool(getattr(args, "force", False))
+        or (now_ist.hour * 60 + now_ist.minute >= forming_min)
+    )
+
+    if not open_recs and (not in_forming_window or not active_cycles):
+        if settings.forming_alerts and not in_forming_window:
+            log.info(
+                "intraday (%s): 0 open positions; %d active Stage-1 breakout(s) queued for >= %s IST pre-close forming window",
+                now_ist.strftime("%H:%M IST"), len(active_cycles), settings.forming_after_ist,
+            )
+        else:
+            log.info("intraday: 0 unsettled recent breakout cycles eligible on %s", today_iso)
         return 0
 
     client = _build_client(cfg, args.no_data)
     if client is None:
         return 0
 
-    # 1. Bulk OHLC quote for all active recent breakout symbols
+    # 1. Single bulk OHLC quote batch covering open positions + (if in pre-close window) active cycles
     sec_batches: dict[str, list[int]] = {}
-    for c in active_cycles:
-        if c["security_id"].isdigit():
-            sec_batches.setdefault(c["exchange_segment"], []).append(int(c["security_id"]))
+    for r in open_recs:
+        s_info = snap_lookup.get(str(r.get("symbol") or "").upper()) or {}
+        sid_r = str(r.get("security_id") or s_info.get("security_id") or "")
+        seg_r = str(r.get("exchange_segment") or s_info.get("exchange_segment") or "NSE_EQ")
+        if sid_r.isdigit():
+            sec_batches.setdefault(seg_r, []).append(int(sid_r))
+    if in_forming_window:
+        for c in active_cycles:
+            if c["security_id"].isdigit() and int(c["security_id"]) not in sec_batches.get(c["exchange_segment"], []):
+                sec_batches.setdefault(c["exchange_segment"], []).append(int(c["security_id"]))
     quotes_by_seg = client.ohlc(sec_batches) if sec_batches else {}
 
+    # 2. Live Intraday Monitor for Open Positions (`own['open']`)
+    live_msgs: list[str] = []
+    live_keys: list[str] = []
+    for rec in open_recs:
+        sym = str(rec["symbol"]).upper()
+        s_info = snap_lookup.get(sym) or {}
+        sid = str(rec.get("security_id") or s_info.get("security_id") or "")
+        seg = str(rec.get("exchange_segment") or s_info.get("exchange_segment") or "NSE_EQ")
+        q = (quotes_by_seg.get(seg) or {}).get(sid)
+        if not q and hasattr(client, "_fetch_yahoo_quote"):
+            q = client._fetch_yahoo_quote(sym, seg)
+        if not q:
+            continue
+        q_date = as_date(q.get("session_date"))
+        if q_date is not None and q_date != today:
+            continue
+        ltp = float(q.get("last_price") or 0.0)
+        if ltp <= 0:
+            continue
+        q_hi = max(float(q.get("high") or ltp), ltp)
+        q_lo_raw = float(q.get("low") or ltp)
+        q_lo = min(q_lo_raw if q_lo_raw > 0 else ltp, ltp)
+        ent = float(rec["entry"])
+        cur_sl = float(rec["cur_stop"])
+        tp1_v = float(rec["tp1_price"]) if rec.get("tp1_price") else None
+        st_lbl = "TP1_BANKED" if rec.get("leg1_hit") else (f"TP1@{tp1_v:.2f}" if tp1_v else "OPEN")
+        log.info(
+            "intraday open %s: LTP=%.2f (%+.2f%% vs %.2f) | Day H/L=%.2f/%.2f | cur_SL=%.2f | %s",
+            sym, ltp, (ltp / ent - 1.0) * 100.0, ent, q_hi, q_lo, cur_sl, st_lbl,
+        )
+        if not settings.exit_alerts:
+            continue
+        ent_s = str(rec["entry_session"])[:10]
+        if (
+            not rec.get("leg1_hit")
+            and tp1_v is not None
+            and q_hi >= tp1_v
+            and not _sent(own, f"tp1|{sym}|{ent_s}")
+            and not _sent(own, f"tp1_live|{sym}|{ent_s}")
+        ):
+            live_msgs.append(format_intraday_tp1_alert(rec, q, today_iso))
+            live_keys.append(f"tp1_live|{sym}|{ent_s}")
+        if (
+            q_lo <= cur_sl
+            and not _sent(own, f"exit|{sym}|{ent_s}")
+            and not _sent(own, f"sl_live|{sym}|{ent_s}|{today_iso}")
+        ):
+            live_msgs.append(format_intraday_stop_alert(rec, q, today_iso))
+            live_keys.append(f"sl_live|{sym}|{ent_s}|{today_iso}")
+
+    if not in_forming_window:
+        if live_msgs and _send_alerts(tg, live_msgs) and not args.dry_run:
+            now_iso = now_ist.isoformat(timespec="seconds")
+            for k in live_keys:
+                _mark(own, k, now_iso=now_iso)
+            own["last_run"] = f"intraday {today_iso}"
+            own["last_run_at"] = now_iso
+            if _book_changed(before, own):
+                save_state(own, state_path)
+        log.info(
+            "intraday (%s): monitored %d open position(s); %d active Stage-1 breakout(s) queued for >= %s IST pre-close forming window",
+            now_ist.strftime("%H:%M IST"), len(open_recs), len(active_cycles), settings.forming_after_ist,
+        )
+        return 0
+
+    # 3. Pre-Close Turn Forming Scan (`>= forming_after_ist`)
     params = PullbackParams.from_preset(settings.preset)
     params_no_breadth = PullbackParams(**{**params.__dict__, "min_market_breadth_pct": 0.0})
     from_d = today - timedelta(days=settings.lookback_days)
@@ -1138,37 +1310,37 @@ def run_intraday(cfg, args, tg, state_path: Path) -> int:
         raw_tvr = tr.turn_vol_ratio / max(pace_mult, 1.0)
         prelim_hits.append((c, tr, min_pb_low, raw_tvr))
 
+    forming_msgs: list[str] = []
+    forming_keys: list[str] = []
     if not prelim_hits:
         log.info("intraday: scanned %d active recent breakouts - 0 forming V2 turns today", len(active_cycles))
-        return 0
-
-    breadth_pct = (
-        resolve_market_breadth(
-            client, snap_df, own, today,
-            sample_size=settings.breadth_sample_size,
-            min_mcap=cfg.strategy.min_mcap * (1.0 - cfg.strategy.mcap_margin_pct / 100.0),
+    else:
+        breadth_pct = (
+            resolve_market_breadth(
+                client, snap_df, own, today,
+                sample_size=settings.breadth_sample_size,
+                min_mcap=cfg.strategy.min_mcap * (1.0 - cfg.strategy.mcap_margin_pct / 100.0),
+            )
+            if params.min_market_breadth_pct > 0
+            else 100.0
         )
-        if params.min_market_breadth_pct > 0
-        else 100.0
-    )
-    if breadth_pct < params.min_market_breadth_pct:
-        log.info(
-            "intraday: %d symbol(s) formed turn candle but NSE breadth %.1f%% < %.1f%% gate",
-            len(prelim_hits), breadth_pct, params.min_market_breadth_pct,
-        )
-        return 0
+        if breadth_pct < params.min_market_breadth_pct:
+            log.info(
+                "intraday: %d symbol(s) formed turn candle but NSE breadth %.1f%% < %.1f%% gate",
+                len(prelim_hits), breadth_pct, params.min_market_breadth_pct,
+            )
+        else:
+            for _c, tr, min_pb_low, raw_tvr in prelim_hits:
+                tr.market_breadth_pct = breadth_pct
+                plan = plan_from_trade(tr, min_pb_low, params, args.capital, args.risk_pct)
+                forming_msgs.append(format_entry_alert(plan, kind="forming", raw_vol_ratio=raw_tvr))
+                forming_keys.append(f"forming|{tr.symbol}|{today_iso}")
 
-    msgs: list[str] = []
-    sent_keys: list[str] = []
-    for _c, tr, min_pb_low, raw_tvr in prelim_hits:
-        tr.market_breadth_pct = breadth_pct
-        plan = plan_from_trade(tr, min_pb_low, params, args.capital, args.risk_pct)
-        msgs.append(format_entry_alert(plan, kind="forming", raw_vol_ratio=raw_tvr))
-        sent_keys.append(f"forming|{tr.symbol}|{today_iso}")
-
-    if msgs and _send_alerts(tg, msgs) and not args.dry_run:
+    all_msgs = live_msgs + forming_msgs
+    all_keys = live_keys + forming_keys
+    if all_msgs and _send_alerts(tg, all_msgs) and not args.dry_run:
         now_iso = now_ist.isoformat(timespec="seconds")
-        for k in sent_keys:
+        for k in all_keys:
             _mark(own, k, now_iso=now_iso)
         own["last_run"] = f"intraday {today_iso}"
         own["last_run_at"] = now_iso
@@ -1211,6 +1383,33 @@ def run_postclose(cfg, args, tg, state_path: Path) -> int:
         try:
             raw = client.daily_candles(sid, seg, from_d, as_of, symbol=sym)
             ndf = normalize_daily_df(raw, through=as_of)
+            if (
+                not ndf.empty
+                and ndf["datetime"].iloc[-1].date() < as_of
+                and 0 <= (now_ist.date() - as_of).days <= 5
+                and hasattr(client, "intraday_candles")
+            ):
+                m5 = client.intraday_candles(
+                    sid, seg,
+                    datetime(as_of.year, as_of.month, as_of.day, 9, 15, tzinfo=IST),
+                    datetime(as_of.year, as_of.month, as_of.day, 15, 35, tzinfo=IST),
+                    interval=5, symbol=sym,
+                )
+                if m5 is not None and not m5.empty:
+                    m5_dts = pd.to_datetime(m5["datetime"])
+                    if getattr(m5_dts.dt, "tz", None) is not None:
+                        m5_dts = m5_dts.dt.tz_convert(IST).dt.tz_localize(None)
+                    m5_day = m5[m5_dts.dt.date == as_of].sort_values("datetime")
+                    if not m5_day.empty and float(m5_day["volume"].sum()) > 0:
+                        extra = pd.DataFrame([{
+                            "datetime": pd.Timestamp(as_of),
+                            "open": float(m5_day.iloc[0]["open"]),
+                            "high": float(m5_day["high"].max()),
+                            "low": float(m5_day["low"].min()),
+                            "close": float(m5_day.iloc[-1]["close"]),
+                            "volume": float(m5_day["volume"].sum()),
+                        }])
+                        ndf = normalize_daily_df(pd.concat([ndf, extra], ignore_index=True), through=as_of)
         except Exception as exc:  # noqa: BLE001
             log.warning("%s: daily fetch failed (%s)", sym, exc)
             ndf = pd.DataFrame()

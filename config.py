@@ -433,6 +433,7 @@ class PullbackEntry:
     max_cycle_age_days: int = 28
     breadth_sample_size: int = 200
     forming_alerts: bool = True
+    forming_after_ist: str = "14:45"
     confirm_alerts: bool = True
     exit_alerts: bool = True
     lookback_days: int = 430

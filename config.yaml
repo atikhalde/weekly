@@ -378,7 +378,8 @@ pullback_entry:
   catchup_sessions: 3                       # first-run & cron-skip safety window
   max_cycle_age_days: 28                    # active window for +2/+3 candle checks
   breadth_sample_size: 200                  # stratified mcap sample for % > EMA50
-  forming_alerts: true                      # ~15:16 IST pre-close actionable alert
+  forming_alerts: true                      # pre-close actionable forming alert
+  forming_after_ist: "14:45"                # earliest IST clock for daily-close forming alerts
   confirm_alerts: true                      # ~16:15 IST EOD confirm + open-book entry
   exit_alerts: true                         # TP1 (+1.4R), Chandelier & SL exit alerts
   lookback_days: 430
