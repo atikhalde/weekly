@@ -52,6 +52,7 @@
   "GREAVESCOT|2026-11-20": "expired|GREAVESCOT|2026-11-20",
   "GROWW|2026-11-17": "expired|GROWW|2026-11-17",
   "HAL|2026-11-30": "expired|HAL|2026-11-30",
+  "HONASA|2026-12-04": "expired|HONASA|2026-12-04",
   "IGIL|2026-11-30": "expired|IGIL|2026-11-30",
   "IIFLCAPS|2026-11-13": "expired|IIFLCAPS|2026-11-13",
   "INDIANB|2026-11-09": "expired|INDIANB|2026-11-09",
@@ -72,6 +73,7 @@
   "PRESTIGE|2026-11-26": "expired|PRESTIGE|2026-11-26",
   "PRIMESECU|2026-12-02": "expired|PRIMESECU|2026-12-02",
   "RKFORGE|2026-11-12": "expired|RKFORGE|2026-11-12",
+  "RPEL|2026-12-04": "expired|RPEL|2026-12-04",
   "RUBICON|2026-12-01": "expired|RUBICON|2026-12-01",
   "SANGAMIND|2026-11-18": "expired|SANGAMIND|2026-11-18",
   "SBIN|2026-11-18": "expired|SBIN|2026-11-18",
@@ -87,8 +89,8 @@
   "WINDMACHIN|2026-11-23": "expired|WINDMACHIN|2026-11-23",
   "WOCKPHARMA|2026-12-01": "confirm|WOCKPHARMA|2026-12-04"
  },
- "last_run": "intraday 2026-12-09",
- "last_run_at": "2026-12-09T15:30:54+05:30",
+ "last_run": "postclose 2026-12-09",
+ "last_run_at": "2026-12-09T15:45:35+05:30",
  "open": [
   {
    "breakout_session": "2026-12-01",
@@ -102,7 +104,7 @@
    "highest_high": 2596.0,
    "initial_stop": 2307.5634,
    "invested": 31242.9,
-   "last_checked": "2026-12-08",
+   "last_checked": "2026-12-09",
    "leg1_hit": true,
    "leg1_notified": true,
    "leg1_price": 2537.3312,
@@ -121,7 +123,7 @@
    "scale_out_r": 1.4,
    "scale_out_weight": 0.35,
    "security_id": "7506",
-   "sessions_held": 2,
+   "sessions_held": 3,
    "status": "open",
    "symbol": "WOCKPHARMA",
    "tp1_price": 2537.3313
@@ -160,6 +162,7 @@
   "expired|GREAVESCOT|2026-11-20": "2026-12-08T02:32:18+05:30",
   "expired|GROWW|2026-11-17": "2026-12-08T02:32:18+05:30",
   "expired|HAL|2026-11-30": "2026-12-08T02:32:18+05:30",
+  "expired|HONASA|2026-12-04": "2026-12-09T15:45:35+05:30",
   "expired|IGIL|2026-11-30": "2026-12-08T02:32:18+05:30",
   "expired|IIFLCAPS|2026-11-13": "2026-12-08T02:32:18+05:30",
   "expired|INDIANB|2026-11-09": "2026-12-08T02:32:18+05:30",
@@ -180,6 +183,7 @@
   "expired|PRESTIGE|2026-11-26": "2026-12-08T02:32:18+05:30",
   "expired|PRIMESECU|2026-12-02": "2026-12-08T12:41:33+05:30",
   "expired|RKFORGE|2026-11-12": "2026-12-08T02:32:18+05:30",
+  "expired|RPEL|2026-12-04": "2026-12-09T15:45:35+05:30",
   "expired|RUBICON|2026-12-01": "2026-12-08T02:32:18+05:30",
   "expired|SANGAMIND|2026-11-18": "2026-12-08T02:32:18+05:30",
   "expired|SBIN|2026-11-18": "2026-12-08T02:32:18+05:30",
@@ -249,9 +253,9 @@
   }
  },
  "stage1_scan": {
-  "completed_session": "2026-12-08",
+  "completed_session": "2026-12-09",
   "intraday_session": "2026-12-09",
-  "last_scanned_at": "2026-12-09T15:30:54+05:30",
+  "last_scanned_at": "2026-12-09T15:45:35+05:30",
   "week": "2026-12-07"
  }
 }
