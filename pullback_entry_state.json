@@ -6,11 +6,17 @@
     "pct_above_ema50": 46.5,
     "session": "2026-12-04",
     "source": "daily_ema50"
+   },
+   "2026-12-09": {
+    "n_sampled": 200,
+    "pct_above_ema50": 51.5,
+    "session": "2026-12-09",
+    "source": "daily_ema50"
    }
   },
   "n_sampled": 200,
-  "pct_above_ema50": 46.5,
-  "session": "2026-12-04",
+  "pct_above_ema50": 51.5,
+  "session": "2026-12-09",
   "source": "daily_ema50"
  },
  "closed": [],
@@ -81,8 +87,8 @@
   "WINDMACHIN|2026-11-23": "expired|WINDMACHIN|2026-11-23",
   "WOCKPHARMA|2026-12-01": "confirm|WOCKPHARMA|2026-12-04"
  },
- "last_run": "postclose 2026-12-08",
- "last_run_at": "2026-12-09T03:05:46+05:30",
+ "last_run": "intraday 2026-12-09",
+ "last_run_at": "2026-12-09T14:45:35+05:30",
  "open": [
   {
    "breakout_session": "2026-12-01",
@@ -187,6 +193,7 @@
   "expired|URBANCO|2026-11-30": "2026-12-08T02:32:18+05:30",
   "expired|VIJAYA|2026-11-25": "2026-12-08T02:32:18+05:30",
   "expired|WINDMACHIN|2026-11-23": "2026-12-08T02:32:18+05:30",
+  "forming|ORCHPHARMA|2026-12-09": "2026-12-09T14:45:35+05:30",
   "tp1|WOCKPHARMA|2026-12-04": "2026-12-08T12:41:33+05:30"
  },
  "stage1_breakouts": {
@@ -211,6 +218,17 @@
    "security_id": "767310",
    "symbol": "INFINIUM",
    "week": "2026-12-07"
+  },
+  "NELCAST|2026-12-09": {
+   "bar_time": "2026-12-09T09:15+05:30",
+   "breakout_session": "2026-12-09",
+   "entry_level": 175.0,
+   "exchange_segment": "NSE_EQ",
+   "level_52": 175.0,
+   "price": 175.48,
+   "security_id": "14761",
+   "symbol": "NELCAST",
+   "week": "2026-12-07"
   }
  },
  "stage1_locks": {
@@ -223,11 +241,17 @@
    "bar_time": "2026-12-08T10:50+05:30",
    "entry_level": 327.7,
    "price": 329.0
+  },
+  "NELCAST": {
+   "bar_time": "2026-12-09T09:15+05:30",
+   "entry_level": 175.0,
+   "price": 175.48
   }
  },
  "stage1_scan": {
   "completed_session": "2026-12-08",
-  "last_scanned_at": "2026-12-09T03:05:46+05:30",
+  "intraday_session": "2026-12-09",
+  "last_scanned_at": "2026-12-09T14:45:35+05:30",
   "week": "2026-12-07"
  }
 }
