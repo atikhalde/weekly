@@ -89,8 +89,8 @@
   "WINDMACHIN|2026-11-23": "expired|WINDMACHIN|2026-11-23",
   "WOCKPHARMA|2026-12-01": "confirm|WOCKPHARMA|2026-12-04"
  },
- "last_run": "postclose 2026-12-09",
- "last_run_at": "2026-12-09T15:45:35+05:30",
+ "last_run": "intraday 2026-12-10",
+ "last_run_at": "2026-12-10T14:45:44+05:30",
  "open": [
   {
    "breakout_session": "2026-12-01",
@@ -233,6 +233,17 @@
    "security_id": "14761",
    "symbol": "NELCAST",
    "week": "2026-12-07"
+  },
+  "NH|2026-12-10": {
+   "bar_time": "2026-12-10T10:55+05:30",
+   "breakout_session": "2026-12-10",
+   "entry_level": 2092.8999,
+   "exchange_segment": "NSE_EQ",
+   "level_52": 2092.8999,
+   "price": 2097.0,
+   "security_id": "11840",
+   "symbol": "NH",
+   "week": "2026-12-07"
   }
  },
  "stage1_locks": {
@@ -250,12 +261,17 @@
    "bar_time": "2026-12-09T09:15+05:30",
    "entry_level": 175.0,
    "price": 175.48
+  },
+  "NH": {
+   "bar_time": "2026-12-10T10:55+05:30",
+   "entry_level": 2092.8999,
+   "price": 2097.0
   }
  },
  "stage1_scan": {
   "completed_session": "2026-12-09",
-  "intraday_session": "2026-12-09",
-  "last_scanned_at": "2026-12-09T15:45:35+05:30",
+  "intraday_session": "2026-12-10",
+  "last_scanned_at": "2026-12-10T14:45:44+05:30",
   "week": "2026-12-07"
  }
 }
