@@ -1,0 +1,26 @@
+{
+  "date": "2026-12-10",
+  "scan_time": "05:51",
+  "generated_at_ist": "2026-12-10T05:51:10",
+  "too_late": false,
+  "too_early": true,
+  "top3_actionable": [
+    {
+      "symbol": "TATAELXSI",
+      "badge": "\ud83d\udfe2 Confirmed",
+      "tier": "B",
+      "arm": "aged_B",
+      "pre": 2,
+      "price": 4180.0,
+      "qty": 23,
+      "invest": 96140.0,
+      "day_ret": 6.156031499695258,
+      "rvol": 3.86411163224649,
+      "close_pos": 0.9910641754671007,
+      "prime": ""
+    }
+  ],
+  "next_anticipated": [],
+  "excluded_locked": [],
+  "enterable": true
+}
