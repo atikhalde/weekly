@@ -1,10 +1,26 @@
 {
   "date": "2026-12-10",
-  "scan_time": "15:15",
-  "generated_at_ist": "2026-12-10T15:15:32",
+  "scan_time": "15:20",
+  "generated_at_ist": "2026-12-10T15:20:37",
   "too_late": false,
   "too_early": false,
-  "top3_actionable": [],
+  "top3_actionable": [
+    {
+      "symbol": "HINDOILEXP",
+      "badge": "\ud83d\udd2d Anticipate",
+      "tier": "PRE 8/8",
+      "arm": "ant_above",
+      "pre": 8,
+      "price": 241.0,
+      "qty": 414,
+      "invest": 99774.0,
+      "day_ret": 8.300005087863017,
+      "rvol": 1.4419564627853207,
+      "close_pos": 0.9152141877997152,
+      "gap_pct": -0.883251963557497,
+      "prime": ""
+    }
+  ],
   "next_anticipated": [],
   "excluded_locked": [
     [
