@@ -1,11 +1,44 @@
 {
   "date": "2026-12-11",
-  "scan_time": "08:24",
-  "generated_at_ist": "2026-12-11T08:24:59",
+  "scan_time": "15:15",
+  "generated_at_ist": "2026-12-11T15:15:37",
   "too_late": false,
-  "too_early": true,
+  "too_early": false,
   "top3_actionable": [],
-  "next_anticipated": [],
-  "excluded_locked": [],
+  "next_anticipated": [
+    {
+      "symbol": "THELEELA",
+      "close": 750.9500122070312,
+      "level": 744.2000122070312,
+      "which": "C",
+      "gap_pct": -0.9070142286052794,
+      "side": "above",
+      "pre": 6,
+      "ret_12m": 85.76376306914813,
+      "dist_200dma": 46.920937950134615,
+      "day_ret": 3.0675318926712825,
+      "prev_close": 729.1500244140625,
+      "high": 751.0,
+      "close_pos": 0.9981486002604166,
+      "rvol": 0.6329584477941083,
+      "vol_today": 416481.0,
+      "vma50": 657991.06,
+      "vma_bars": 50,
+      "atr_pct": 3.210220545253115,
+      "turnover_cr": 35.416934068548585,
+      "partial_frac": 1.0,
+      "base_from_high": -2.022304158304955,
+      "ret_3m_prior": 34.40553445420507,
+      "ok": true,
+      "mcap_cr": 23724.79,
+      "rank": 1
+    }
+  ],
+  "excluded_locked": [
+    [
+      "THELEELA",
+      "Locked at Upper Circuit +2%"
+    ]
+  ],
   "enterable": true
 }
