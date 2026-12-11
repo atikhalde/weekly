@@ -99,7 +99,7 @@
   "WOCKPHARMA|2026-12-01": "confirm|WOCKPHARMA|2026-12-04"
  },
  "last_run": "intraday 2026-12-11",
- "last_run_at": "2026-12-11T09:30:55+05:30",
+ "last_run_at": "2026-12-11T14:45:39+05:30",
  "open": [
   {
    "breakout_session": "2026-12-01",
@@ -220,6 +220,17 @@
   "tp1|WOCKPHARMA|2026-12-04": "2026-12-08T12:41:33+05:30"
  },
  "stage1_breakouts": {
+  "APOLLOHOSP|2026-12-11": {
+   "bar_time": "2026-12-11T09:40+05:30",
+   "breakout_session": "2026-12-11",
+   "entry_level": 9412.5,
+   "exchange_segment": "NSE_EQ",
+   "level_52": 9412.5,
+   "price": 9414.0,
+   "security_id": "157",
+   "symbol": "APOLLOHOSP",
+   "week": "2026-12-07"
+  },
   "BBOX|2026-12-08": {
    "bar_time": "2026-12-08T13:20+05:30",
    "breakout_session": "2026-12-08",
@@ -231,6 +242,17 @@
    "symbol": "BBOX",
    "week": "2026-12-07"
   },
+  "CANTABIL|2026-12-11": {
+   "bar_time": "2026-12-11T09:50+05:30",
+   "breakout_session": "2026-12-11",
+   "entry_level": 282.0,
+   "exchange_segment": "NSE_EQ",
+   "level_52": 321.5,
+   "price": 282.85,
+   "security_id": "20160",
+   "symbol": "CANTABIL",
+   "week": "2026-12-07"
+  },
   "INFINIUM|2026-12-08": {
    "bar_time": "2026-12-08T10:50+05:30",
    "breakout_session": "2026-12-08",
@@ -240,6 +262,17 @@
    "price": 329.0,
    "security_id": "767310",
    "symbol": "INFINIUM",
+   "week": "2026-12-07"
+  },
+  "JUBLPHARMA|2026-12-11": {
+   "bar_time": "2026-12-11T12:50+05:30",
+   "breakout_session": "2026-12-11",
+   "entry_level": 1091.85,
+   "exchange_segment": "NSE_EQ",
+   "level_52": 1107.8,
+   "price": 1144.95,
+   "security_id": "3637",
+   "symbol": "JUBLPHARMA",
    "week": "2026-12-07"
   },
   "NELCAST|2026-12-09": {
@@ -266,15 +299,30 @@
   }
  },
  "stage1_locks": {
+  "APOLLOHOSP": {
+   "bar_time": "2026-12-11T09:40+05:30",
+   "entry_level": 9412.5,
+   "price": 9414.0
+  },
   "BBOX": {
    "bar_time": "2026-12-08T13:20+05:30",
    "entry_level": 1085.0,
    "price": 1096.85
   },
+  "CANTABIL": {
+   "bar_time": "2026-12-11T09:50+05:30",
+   "entry_level": 282.0,
+   "price": 282.85
+  },
   "INFINIUM": {
    "bar_time": "2026-12-08T10:50+05:30",
    "entry_level": 327.7,
    "price": 329.0
+  },
+  "JUBLPHARMA": {
+   "bar_time": "2026-12-11T12:50+05:30",
+   "entry_level": 1091.85,
+   "price": 1144.95
   },
   "NELCAST": {
    "bar_time": "2026-12-09T09:15+05:30",
@@ -289,8 +337,8 @@
  },
  "stage1_scan": {
   "completed_session": "2026-12-10",
-  "intraday_session": "2026-12-10",
-  "last_scanned_at": "2026-12-10T15:31:35+05:30",
+  "intraday_session": "2026-12-11",
+  "last_scanned_at": "2026-12-11T14:45:39+05:30",
   "week": "2026-12-07"
  }
 }
