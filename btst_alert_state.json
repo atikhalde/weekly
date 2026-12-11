@@ -1,16 +1,11 @@
 {
-  "date": "2026-12-10",
-  "scan_time": "15:24",
-  "generated_at_ist": "2026-12-10T15:24:25",
+  "date": "2026-12-11",
+  "scan_time": "08:22",
+  "generated_at_ist": "2026-12-11T08:22:51",
   "too_late": false,
-  "too_early": false,
+  "too_early": true,
   "top3_actionable": [],
   "next_anticipated": [],
-  "excluded_locked": [
-    [
-      "AAREYDRUGS",
-      "Locked at Upper Circuit +5%"
-    ]
-  ],
+  "excluded_locked": [],
   "enterable": true
 }
