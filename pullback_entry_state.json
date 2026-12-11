@@ -98,8 +98,8 @@
   "WINDMACHIN|2026-11-23": "expired|WINDMACHIN|2026-11-23",
   "WOCKPHARMA|2026-12-01": "confirm|WOCKPHARMA|2026-12-04"
  },
- "last_run": "postclose 2026-12-10",
- "last_run_at": "2026-12-10T15:31:35+05:30",
+ "last_run": "intraday 2026-12-11",
+ "last_run_at": "2026-12-11T09:30:55+05:30",
  "open": [
   {
    "breakout_session": "2026-12-01",
@@ -216,6 +216,7 @@
   "expired|VIJAYA|2026-11-25": "2026-12-08T02:32:18+05:30",
   "expired|WINDMACHIN|2026-11-23": "2026-12-08T02:32:18+05:30",
   "forming|ORCHPHARMA|2026-12-09": "2026-12-09T14:45:35+05:30",
+  "sl_live|WOCKPHARMA|2026-12-04|2026-12-11": "2026-12-11T09:30:55+05:30",
   "tp1|WOCKPHARMA|2026-12-04": "2026-12-08T12:41:33+05:30"
  },
  "stage1_breakouts": {
