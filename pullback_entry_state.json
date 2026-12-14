@@ -156,8 +156,8 @@
   "WINDMACHIN|2026-11-23": "expired|WINDMACHIN|2026-11-23",
   "WOCKPHARMA|2026-12-01": "confirm|WOCKPHARMA|2026-12-04"
  },
- "last_run": "postclose 2026-12-11",
- "last_run_at": "2026-12-11T15:31:37+05:30",
+ "last_run": "intraday 2026-12-14",
+ "last_run_at": "2026-12-14T14:45:41+05:30",
  "open": [],
  "sent": {
   "confirm|WOCKPHARMA|2026-12-04": "2026-12-08T03:35:49+05:30",
@@ -246,6 +246,28 @@
   "tp1|WOCKPHARMA|2026-12-04": "2026-12-08T12:41:33+05:30"
  },
  "stage1_breakouts": {
+  "AJAXENGG|2026-12-14": {
+   "bar_time": "2026-12-14T09:15+05:30",
+   "breakout_session": "2026-12-14",
+   "entry_level": 635.0,
+   "exchange_segment": "NSE_EQ",
+   "level_52": 635.0,
+   "price": 665.5,
+   "security_id": "29624",
+   "symbol": "AJAXENGG",
+   "week": "2026-12-14"
+  },
+  "APLLTD|2026-12-14": {
+   "bar_time": "2026-12-14T09:15+05:30",
+   "breakout_session": "2026-12-14",
+   "entry_level": 1075.0,
+   "exchange_segment": "NSE_EQ",
+   "level_52": 1075.0,
+   "price": 1088.8,
+   "security_id": "25328",
+   "symbol": "APLLTD",
+   "week": "2026-12-14"
+  },
   "APOLLOHOSP|2026-12-11": {
    "bar_time": "2026-12-11T09:40+05:30",
    "breakout_session": "2026-12-11",
@@ -279,6 +301,17 @@
    "symbol": "CANTABIL",
    "week": "2026-12-07"
   },
+  "GOKEX|2026-12-14": {
+   "bar_time": "2026-12-14T09:15+05:30",
+   "breakout_session": "2026-12-14",
+   "entry_level": 906.5,
+   "exchange_segment": "NSE_EQ",
+   "level_52": 906.5,
+   "price": 939.3,
+   "security_id": "11778",
+   "symbol": "GOKEX",
+   "week": "2026-12-14"
+  },
   "INFINIUM|2026-12-08": {
    "bar_time": "2026-12-08T10:50+05:30",
    "breakout_session": "2026-12-08",
@@ -300,6 +333,17 @@
    "security_id": "3637",
    "symbol": "JUBLPHARMA",
    "week": "2026-12-07"
+  },
+  "MINDACORP|2026-12-14": {
+   "bar_time": "2026-12-14T10:10+05:30",
+   "breakout_session": "2026-12-14",
+   "entry_level": 769.0,
+   "exchange_segment": "NSE_EQ",
+   "level_52": 769.0,
+   "price": 769.15,
+   "security_id": "25897",
+   "symbol": "MINDACORP",
+   "week": "2026-12-14"
   },
   "NELCAST|2026-12-09": {
    "bar_time": "2026-12-09T09:15+05:30",
@@ -325,6 +369,16 @@
   }
  },
  "stage1_locks": {
+  "AJAXENGG": {
+   "bar_time": "2026-12-14T09:15+05:30",
+   "entry_level": 635.0,
+   "price": 665.5
+  },
+  "APLLTD": {
+   "bar_time": "2026-12-14T09:15+05:30",
+   "entry_level": 1075.0,
+   "price": 1088.8
+  },
   "APOLLOHOSP": {
    "bar_time": "2026-12-11T09:40+05:30",
    "entry_level": 9412.5,
@@ -340,6 +394,11 @@
    "entry_level": 282.0,
    "price": 282.85
   },
+  "GOKEX": {
+   "bar_time": "2026-12-14T09:15+05:30",
+   "entry_level": 906.5,
+   "price": 939.3
+  },
   "INFINIUM": {
    "bar_time": "2026-12-08T10:50+05:30",
    "entry_level": 327.7,
@@ -349,6 +408,11 @@
    "bar_time": "2026-12-11T12:50+05:30",
    "entry_level": 1091.85,
    "price": 1144.95
+  },
+  "MINDACORP": {
+   "bar_time": "2026-12-14T10:10+05:30",
+   "entry_level": 769.0,
+   "price": 769.15
   },
   "NELCAST": {
    "bar_time": "2026-12-09T09:15+05:30",
@@ -363,8 +427,8 @@
  },
  "stage1_scan": {
   "completed_session": "2026-12-11",
-  "intraday_session": "2026-12-11",
-  "last_scanned_at": "2026-12-11T15:31:37+05:30",
-  "week": "2026-12-07"
+  "intraday_session": "2026-12-14",
+  "last_scanned_at": "2026-12-14T14:45:41+05:30",
+  "week": "2026-12-14"
  }
 }
