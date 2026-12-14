@@ -1,60 +1,11 @@
 {
   "date": "2026-12-14",
-  "scan_time": "15:20",
-  "generated_at_ist": "2026-12-14T15:20:30",
+  "scan_time": "15:24",
+  "generated_at_ist": "2026-12-14T15:24:24",
   "too_late": false,
   "too_early": false,
-  "top3_actionable": [
-    {
-      "symbol": "RATNAVEER",
-      "badge": "\ud83d\udd2d Anticipate",
-      "tier": "PRE 6/8",
-      "arm": "ant_above",
-      "pre": 6,
-      "price": 512.0,
-      "qty": 195,
-      "invest": 99840.0,
-      "day_ret": 7.14659275092413,
-      "rvol": 1.1397159757594866,
-      "close_pos": 0.901639086502658,
-      "gap_pct": -4.075614858310229,
-      "prime": ""
-    }
-  ],
-  "next_anticipated": [
-    {
-      "symbol": "NRL",
-      "close": 216.0,
-      "level": 216.77000427246094,
-      "which": "C",
-      "gap_pct": 0.3552171690198933,
-      "side": "below",
-      "pre": 7,
-      "ret_12m": 270.8154506437768,
-      "dist_200dma": 102.4560920903026,
-      "day_ret": 2.195306290806842,
-      "prev_close": 211.36000061035156,
-      "high": 216.0,
-      "close_pos": 1.0,
-      "rvol": 1.4626725874011153,
-      "vol_today": 171902.0,
-      "vma50": 117525.96,
-      "vma_bars": 50,
-      "atr_pct": 4.863425663539341,
-      "turnover_cr": 4.2711196754744725,
-      "partial_frac": 1.0,
-      "base_from_high": -2.495734444563402,
-      "ret_3m_prior": 63.212355683669166,
-      "ok": true,
-      "mcap_cr": 1262.57,
-      "rank": 2
-    }
-  ],
-  "excluded_locked": [
-    [
-      "NRL",
-      "Locked at Upper Circuit +2%"
-    ]
-  ],
+  "top3_actionable": [],
+  "next_anticipated": [],
+  "excluded_locked": [],
   "enterable": true
 }
