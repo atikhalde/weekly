@@ -1,10 +1,41 @@
 {
-  "date": "2026-12-12",
-  "scan_time": "08:24",
-  "generated_at_ist": "2026-12-12T08:24:04",
+  "date": "2026-12-14",
+  "scan_time": "15:15",
+  "generated_at_ist": "2026-12-14T15:15:35",
   "too_late": false,
-  "too_early": true,
-  "top3_actionable": [],
+  "too_early": false,
+  "top3_actionable": [
+    {
+      "symbol": "NRL",
+      "badge": "\ud83d\udd2d Anticipate",
+      "tier": "PRE 7/8",
+      "arm": "ant_below",
+      "pre": 7,
+      "price": 215.74000549316406,
+      "qty": 463,
+      "invest": 99887.62254333496,
+      "day_ret": 2.0722960210844965,
+      "rvol": 1.428424834819473,
+      "close_pos": 0.9582638112293376,
+      "gap_pct": 0.4751574290704246,
+      "prime": "\u2b50 Prime #1"
+    },
+    {
+      "symbol": "RATNAVEER",
+      "badge": "\ud83d\udd2d Anticipate",
+      "tier": "PRE 6/8",
+      "arm": "ant_above",
+      "pre": 6,
+      "price": 513.4000244140625,
+      "qty": 194,
+      "invest": 99599.60473632812,
+      "day_ret": 7.439576824625127,
+      "rvol": 1.1139333533645317,
+      "close_pos": 0.9344265341332224,
+      "gap_pct": -4.360201580400464,
+      "prime": ""
+    }
+  ],
   "next_anticipated": [],
   "excluded_locked": [],
   "enterable": true
