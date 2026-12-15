@@ -157,8 +157,8 @@
   "WINDMACHIN|2026-11-23": "expired|WINDMACHIN|2026-11-23",
   "WOCKPHARMA|2026-12-01": "confirm|WOCKPHARMA|2026-12-04"
  },
- "last_run": "postclose 2026-12-14",
- "last_run_at": "2026-12-14T15:31:34+05:30",
+ "last_run": "intraday 2026-12-15",
+ "last_run_at": "2026-12-15T14:45:50+05:30",
  "open": [],
  "sent": {
   "confirm|WOCKPHARMA|2026-12-04": "2026-12-08T03:35:49+05:30",
@@ -248,6 +248,17 @@
   "tp1|WOCKPHARMA|2026-12-04": "2026-12-08T12:41:33+05:30"
  },
  "stage1_breakouts": {
+  "AGIIL|2026-12-15": {
+   "bar_time": "2026-12-15T14:15+05:30",
+   "breakout_session": "2026-12-15",
+   "entry_level": 389.1,
+   "exchange_segment": "NSE_EQ",
+   "level_52": 434.4,
+   "price": 391.8,
+   "security_id": "24445",
+   "symbol": "AGIIL",
+   "week": "2026-12-14"
+  },
   "AJAXENGG|2026-12-14": {
    "bar_time": "2026-12-14T09:15+05:30",
    "breakout_session": "2026-12-14",
@@ -368,9 +379,25 @@
    "security_id": "11840",
    "symbol": "NH",
    "week": "2026-12-07"
+  },
+  "SALSTEEL|2026-12-15": {
+   "bar_time": "2026-12-15T10:55+05:30",
+   "breakout_session": "2026-12-15",
+   "entry_level": 102.4,
+   "exchange_segment": "NSE_EQ",
+   "level_52": 102.4,
+   "price": 102.6,
+   "security_id": "11634",
+   "symbol": "SALSTEEL",
+   "week": "2026-12-14"
   }
  },
  "stage1_locks": {
+  "AGIIL": {
+   "bar_time": "2026-12-15T14:15+05:30",
+   "entry_level": 389.1,
+   "price": 391.8
+  },
   "AJAXENGG": {
    "bar_time": "2026-12-14T09:15+05:30",
    "entry_level": 635.0,
@@ -425,12 +452,17 @@
    "bar_time": "2026-12-10T10:55+05:30",
    "entry_level": 2092.8999,
    "price": 2097.0
+  },
+  "SALSTEEL": {
+   "bar_time": "2026-12-15T10:55+05:30",
+   "entry_level": 102.4,
+   "price": 102.6
   }
  },
  "stage1_scan": {
   "completed_session": "2026-12-14",
-  "intraday_session": "2026-12-14",
-  "last_scanned_at": "2026-12-14T15:31:34+05:30",
+  "intraday_session": "2026-12-15",
+  "last_scanned_at": "2026-12-15T14:45:50+05:30",
   "week": "2026-12-14"
  }
 }
