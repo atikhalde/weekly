@@ -130,6 +130,7 @@
   "MARICO|2026-11-25": "expired|MARICO|2026-11-25",
   "METROPOLIS|2026-12-01": "expired|METROPOLIS|2026-12-01",
   "NELCAST|2026-12-09": "expired|NELCAST|2026-12-09",
+  "NH|2026-12-10": "expired|NH|2026-12-10",
   "NINSYS|2026-11-27": "expired|NINSYS|2026-11-27",
   "NYKAA|2026-11-13": "expired|NYKAA|2026-11-13",
   "ORCHPHARMA|2026-12-07": "expired|ORCHPHARMA|2026-12-07",
@@ -157,8 +158,8 @@
   "WINDMACHIN|2026-11-23": "expired|WINDMACHIN|2026-11-23",
   "WOCKPHARMA|2026-12-01": "confirm|WOCKPHARMA|2026-12-04"
  },
- "last_run": "intraday 2026-12-15",
- "last_run_at": "2026-12-15T14:45:50+05:30",
+ "last_run": "postclose 2026-12-15",
+ "last_run_at": "2026-12-15T15:31:34+05:30",
  "open": [],
  "sent": {
   "confirm|WOCKPHARMA|2026-12-04": "2026-12-08T03:35:49+05:30",
@@ -218,6 +219,7 @@
   "expired|MARICO|2026-11-25": "2026-12-08T02:32:18+05:30",
   "expired|METROPOLIS|2026-12-01": "2026-12-08T02:32:18+05:30",
   "expired|NELCAST|2026-12-09": "2026-12-14T15:31:34+05:30",
+  "expired|NH|2026-12-10": "2026-12-15T15:31:34+05:30",
   "expired|NINSYS|2026-11-27": "2026-12-08T02:32:18+05:30",
   "expired|NYKAA|2026-11-13": "2026-12-08T02:32:18+05:30",
   "expired|ORCHPHARMA|2026-12-07": "2026-12-10T15:31:35+05:30",
@@ -460,9 +462,9 @@
   }
  },
  "stage1_scan": {
-  "completed_session": "2026-12-14",
+  "completed_session": "2026-12-15",
   "intraday_session": "2026-12-15",
-  "last_scanned_at": "2026-12-15T14:45:50+05:30",
+  "last_scanned_at": "2026-12-15T15:31:34+05:30",
   "week": "2026-12-14"
  }
 }
