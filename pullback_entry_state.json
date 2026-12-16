@@ -158,8 +158,8 @@
   "WINDMACHIN|2026-11-23": "expired|WINDMACHIN|2026-11-23",
   "WOCKPHARMA|2026-12-01": "confirm|WOCKPHARMA|2026-12-04"
  },
- "last_run": "postclose 2026-12-15",
- "last_run_at": "2026-12-15T15:31:34+05:30",
+ "last_run": "intraday 2026-12-16",
+ "last_run_at": "2026-12-16T14:45:47+05:30",
  "open": [],
  "sent": {
   "confirm|WOCKPHARMA|2026-12-04": "2026-12-08T03:35:49+05:30",
@@ -327,6 +327,17 @@
    "symbol": "GOKEX",
    "week": "2026-12-14"
   },
+  "HLEGLAS|2026-12-16": {
+   "bar_time": "2026-12-16T09:15+05:30",
+   "breakout_session": "2026-12-16",
+   "entry_level": 485.0,
+   "exchange_segment": "NSE_EQ",
+   "level_52": 485.0,
+   "price": 494.55,
+   "security_id": "2289",
+   "symbol": "HLEGLAS",
+   "week": "2026-12-14"
+  },
   "INFINIUM|2026-12-08": {
    "bar_time": "2026-12-08T10:50+05:30",
    "breakout_session": "2026-12-08",
@@ -348,6 +359,28 @@
    "security_id": "3637",
    "symbol": "JUBLPHARMA",
    "week": "2026-12-07"
+  },
+  "LGHL|2026-12-16": {
+   "bar_time": "2026-12-16T13:35+05:30",
+   "breakout_session": "2026-12-16",
+   "entry_level": 310.0,
+   "exchange_segment": "NSE_EQ",
+   "level_52": 357.05,
+   "price": 313.9,
+   "security_id": "19872",
+   "symbol": "LGHL",
+   "week": "2026-12-14"
+  },
+  "LT|2026-12-16": {
+   "bar_time": "2026-12-16T09:15+05:30",
+   "breakout_session": "2026-12-16",
+   "entry_level": 4272.2998,
+   "exchange_segment": "NSE_EQ",
+   "level_52": 4440.0,
+   "price": 4304.8999,
+   "security_id": "11483",
+   "symbol": "LT",
+   "week": "2026-12-14"
   },
   "MINDACORP|2026-12-14": {
    "bar_time": "2026-12-14T10:10+05:30",
@@ -392,6 +425,28 @@
    "security_id": "11634",
    "symbol": "SALSTEEL",
    "week": "2026-12-14"
+  },
+  "SHAILY|2026-12-16": {
+   "bar_time": "2026-12-16T09:15+05:30",
+   "breakout_session": "2026-12-16",
+   "entry_level": 3615.2,
+   "exchange_segment": "NSE_EQ",
+   "level_52": 3615.2,
+   "price": 3660.5,
+   "security_id": "8727",
+   "symbol": "SHAILY",
+   "week": "2026-12-14"
+  },
+  "SUNPHARMA|2026-12-16": {
+   "bar_time": "2026-12-16T10:30+05:30",
+   "breakout_session": "2026-12-16",
+   "entry_level": 2046.9,
+   "exchange_segment": "NSE_EQ",
+   "level_52": 2046.9,
+   "price": 2049.3999,
+   "security_id": "3351",
+   "symbol": "SUNPHARMA",
+   "week": "2026-12-14"
   }
  },
  "stage1_locks": {
@@ -430,6 +485,11 @@
    "entry_level": 906.5,
    "price": 939.3
   },
+  "HLEGLAS": {
+   "bar_time": "2026-12-16T09:15+05:30",
+   "entry_level": 485.0,
+   "price": 494.55
+  },
   "INFINIUM": {
    "bar_time": "2026-12-08T10:50+05:30",
    "entry_level": 327.7,
@@ -439,6 +499,16 @@
    "bar_time": "2026-12-11T12:50+05:30",
    "entry_level": 1091.85,
    "price": 1144.95
+  },
+  "LGHL": {
+   "bar_time": "2026-12-16T13:35+05:30",
+   "entry_level": 310.0,
+   "price": 313.9
+  },
+  "LT": {
+   "bar_time": "2026-12-16T09:15+05:30",
+   "entry_level": 4272.2998,
+   "price": 4304.8999
   },
   "MINDACORP": {
    "bar_time": "2026-12-14T10:10+05:30",
@@ -459,12 +529,22 @@
    "bar_time": "2026-12-15T10:55+05:30",
    "entry_level": 102.4,
    "price": 102.6
+  },
+  "SHAILY": {
+   "bar_time": "2026-12-16T09:15+05:30",
+   "entry_level": 3615.2,
+   "price": 3660.5
+  },
+  "SUNPHARMA": {
+   "bar_time": "2026-12-16T10:30+05:30",
+   "entry_level": 2046.9,
+   "price": 2049.3999
   }
  },
  "stage1_scan": {
   "completed_session": "2026-12-15",
-  "intraday_session": "2026-12-15",
-  "last_scanned_at": "2026-12-15T15:31:34+05:30",
+  "intraday_session": "2026-12-16",
+  "last_scanned_at": "2026-12-16T14:45:47+05:30",
   "week": "2026-12-14"
  }
 }
