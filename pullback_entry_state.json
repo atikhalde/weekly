@@ -82,6 +82,7 @@
   "ALICON|2026-11-13": "expired|ALICON|2026-11-13",
   "ANGELONE|2026-11-17": "expired|ANGELONE|2026-11-17",
   "ANURAS|2026-12-03": "expired|ANURAS|2026-12-03",
+  "APOLLOHOSP|2026-12-11": "expired|APOLLOHOSP|2026-12-11",
   "APOLLO|2026-11-13": "expired|APOLLO|2026-11-13",
   "ARIS|2026-11-17": "expired|ARIS|2026-11-17",
   "ATHERENERG|2026-12-08": "expired|ATHERENERG|2026-12-08",
@@ -93,6 +94,7 @@
   "BANKINDIA|2026-11-11": "expired|BANKINDIA|2026-11-11",
   "BBOX|2026-12-08": "expired|BBOX|2026-12-08",
   "BOROLTD|2026-11-16": "expired|BOROLTD|2026-11-16",
+  "CANTABIL|2026-12-11": "expired|CANTABIL|2026-12-11",
   "CARRARO|2026-12-07": "expired|CARRARO|2026-12-07",
   "CDSL|2026-11-30": "expired|CDSL|2026-11-30",
   "CIPLA|2026-12-07": "expired|CIPLA|2026-12-07",
@@ -120,6 +122,7 @@
   "INDIGO|2026-11-11": "expired|INDIGO|2026-11-11",
   "INFINIUM|2026-12-08": "expired|INFINIUM|2026-12-08",
   "JLHL|2026-11-27": "expired|JLHL|2026-11-27",
+  "JUBLPHARMA|2026-12-11": "expired|JUBLPHARMA|2026-12-11",
   "KALYANKJIL|2026-11-11": "expired|KALYANKJIL|2026-11-11",
   "KDDL|2026-11-17": "expired|KDDL|2026-11-17",
   "KOVAI|2026-12-07": "expired|KOVAI|2026-12-07",
@@ -158,8 +161,8 @@
   "WINDMACHIN|2026-11-23": "expired|WINDMACHIN|2026-11-23",
   "WOCKPHARMA|2026-12-01": "confirm|WOCKPHARMA|2026-12-04"
  },
- "last_run": "intraday 2026-12-16",
- "last_run_at": "2026-12-16T15:30:49+05:30",
+ "last_run": "postclose 2026-12-16",
+ "last_run_at": "2026-12-16T15:45:36+05:30",
  "open": [],
  "sent": {
   "confirm|WOCKPHARMA|2026-12-04": "2026-12-08T03:35:49+05:30",
@@ -171,6 +174,7 @@
   "expired|ALICON|2026-11-13": "2026-12-08T02:32:18+05:30",
   "expired|ANGELONE|2026-11-17": "2026-12-08T02:32:18+05:30",
   "expired|ANURAS|2026-12-03": "2026-12-08T15:31:45+05:30",
+  "expired|APOLLOHOSP|2026-12-11": "2026-12-16T15:45:36+05:30",
   "expired|APOLLO|2026-11-13": "2026-12-08T02:32:18+05:30",
   "expired|ARIS|2026-11-17": "2026-12-08T02:32:18+05:30",
   "expired|ATHERENERG|2026-12-08": "2026-12-11T15:31:37+05:30",
@@ -182,6 +186,7 @@
   "expired|BANKINDIA|2026-11-11": "2026-12-08T02:32:18+05:30",
   "expired|BBOX|2026-12-08": "2026-12-11T15:31:37+05:30",
   "expired|BOROLTD|2026-11-16": "2026-12-08T02:32:18+05:30",
+  "expired|CANTABIL|2026-12-11": "2026-12-16T15:45:36+05:30",
   "expired|CARRARO|2026-12-07": "2026-12-10T15:31:35+05:30",
   "expired|CDSL|2026-11-30": "2026-12-08T02:32:18+05:30",
   "expired|CIPLA|2026-12-07": "2026-12-10T15:31:35+05:30",
@@ -209,6 +214,7 @@
   "expired|INDIGO|2026-11-11": "2026-12-08T02:32:18+05:30",
   "expired|INFINIUM|2026-12-08": "2026-12-11T15:31:37+05:30",
   "expired|JLHL|2026-11-27": "2026-12-08T02:32:18+05:30",
+  "expired|JUBLPHARMA|2026-12-11": "2026-12-16T15:45:36+05:30",
   "expired|KALYANKJIL|2026-11-11": "2026-12-08T02:32:18+05:30",
   "expired|KDDL|2026-11-17": "2026-12-08T02:32:18+05:30",
   "expired|KOVAI|2026-12-07": "2026-12-10T15:31:35+05:30",
@@ -542,9 +548,9 @@
   }
  },
  "stage1_scan": {
-  "completed_session": "2026-12-15",
+  "completed_session": "2026-12-16",
   "intraday_session": "2026-12-16",
-  "last_scanned_at": "2026-12-16T15:30:49+05:30",
+  "last_scanned_at": "2026-12-16T15:45:36+05:30",
   "week": "2026-12-14"
  }
 }
