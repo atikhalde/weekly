@@ -1,91 +1,26 @@
 {
   "date": "2026-12-16",
-  "scan_time": "10:03",
-  "generated_at_ist": "2026-12-16T10:03:23",
+  "scan_time": "15:15",
+  "generated_at_ist": "2026-12-16T15:15:37",
   "too_late": false,
-  "too_early": true,
+  "too_early": false,
   "top3_actionable": [
     {
-      "symbol": "KOPRAN",
-      "badge": "\ud83d\udd2d Anticipate",
-      "tier": "PRE 6/8",
-      "arm": "ant_below",
-      "pre": 6,
-      "price": 307.45001220703125,
-      "qty": 325,
-      "invest": 99921.25396728516,
-      "day_ret": 3.2231008584163723,
-      "rvol": 0.5109904587885542,
-      "close_pos": 0.9500011097301136,
-      "gap_pct": 1.3951173047594307,
-      "prime": "\u2b50 Prime #1"
+      "symbol": "DATAPATTNS",
+      "badge": "\ud83d\udfe2 Confirmed",
+      "tier": "B",
+      "arm": "fresh_B",
+      "pre": 5,
+      "price": 5006.7998046875,
+      "qty": 19,
+      "invest": 95129.1962890625,
+      "day_ret": 8.208338117300617,
+      "rvol": 5.319969004117637,
+      "close_pos": 0.9804811272179975,
+      "prime": "\ud83d\udd25 Prime #2"
     }
   ],
-  "next_anticipated": [
-    {
-      "symbol": "FORCEMOT",
-      "close": 26180.0,
-      "level": 25030.0,
-      "which": "C",
-      "gap_pct": -4.594486616060727,
-      "side": "above",
-      "pre": 6,
-      "ret_12m": 52.16506829410055,
-      "dist_200dma": 35.19661605658635,
-      "day_ret": 2.1658536585365873,
-      "prev_close": 25650.0,
-      "high": 26195.0,
-      "close_pos": 0.9765625,
-      "rvol": 0.3826016462703665,
-      "vol_today": 37473.0,
-      "vma50": 97942.6,
-      "vma_bars": 50,
-      "atr_pct": 3.7154861944777906,
-      "turnover_cr": 285.86407964,
-      "partial_frac": 1.0,
-      "base_from_high": -3.024574669187141,
-      "ret_3m_prior": 41.12792297111416,
-      "ok": true,
-      "mcap_cr": 27851.6,
-      "rank": 1
-    },
-    {
-      "symbol": "CRAFTSMAN",
-      "close": 13521.0,
-      "level": 13721.0,
-      "which": "C",
-      "gap_pct": 1.457619707018439,
-      "side": "below",
-      "pre": 7,
-      "ret_12m": 90.36958817317846,
-      "dist_200dma": 40.82357995599588,
-      "day_ret": 4.352859458207914,
-      "prev_close": 13225.0,
-      "high": 13525.0,
-      "close_pos": 0.9930434782608696,
-      "rvol": 0.31837126454405884,
-      "vol_today": 15988.0,
-      "vma50": 50218.1,
-      "vma_bars": 50,
-      "atr_pct": 3.489281223916236,
-      "turnover_cr": 58.489621825,
-      "partial_frac": 1.0,
-      "base_from_high": -4.374548083875629,
-      "ret_3m_prior": 11.593958315753937,
-      "ok": true,
-      "mcap_cr": 31776.29,
-      "rank": 3
-    }
-  ],
-  "excluded_locked": [
-    [
-      "FORCEMOT",
-      "Locked at Upper Circuit +2%"
-    ],
-    [
-      "CRAFTSMAN",
-      "Locked at Upper Circuit +2%"
-    ]
-  ],
+  "next_anticipated": [],
+  "excluded_locked": [],
   "enterable": true
 }
