@@ -1,25 +1,10 @@
 {
   "date": "2026-12-16",
-  "scan_time": "15:15",
-  "generated_at_ist": "2026-12-16T15:15:37",
+  "scan_time": "15:20",
+  "generated_at_ist": "2026-12-16T15:20:30",
   "too_late": false,
   "too_early": false,
-  "top3_actionable": [
-    {
-      "symbol": "DATAPATTNS",
-      "badge": "\ud83d\udfe2 Confirmed",
-      "tier": "B",
-      "arm": "fresh_B",
-      "pre": 5,
-      "price": 5006.7998046875,
-      "qty": 19,
-      "invest": 95129.1962890625,
-      "day_ret": 8.208338117300617,
-      "rvol": 5.319969004117637,
-      "close_pos": 0.9804811272179975,
-      "prime": "\ud83d\udd25 Prime #2"
-    }
-  ],
+  "top3_actionable": [],
   "next_anticipated": [],
   "excluded_locked": [],
   "enterable": true
