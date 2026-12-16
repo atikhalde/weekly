@@ -159,7 +159,7 @@
   "WOCKPHARMA|2026-12-01": "confirm|WOCKPHARMA|2026-12-04"
  },
  "last_run": "intraday 2026-12-16",
- "last_run_at": "2026-12-16T14:45:47+05:30",
+ "last_run_at": "2026-12-16T15:30:49+05:30",
  "open": [],
  "sent": {
   "confirm|WOCKPHARMA|2026-12-04": "2026-12-08T03:35:49+05:30",
@@ -544,7 +544,7 @@
  "stage1_scan": {
   "completed_session": "2026-12-15",
   "intraday_session": "2026-12-16",
-  "last_scanned_at": "2026-12-16T14:45:47+05:30",
+  "last_scanned_at": "2026-12-16T15:30:49+05:30",
   "week": "2026-12-14"
  }
 }
