@@ -172,7 +172,7 @@
   "WOCKPHARMA|2026-12-01": "confirm|WOCKPHARMA|2026-12-04"
  },
  "last_run": "postclose 2026-12-17",
- "last_run_at": "2026-12-17T15:31:01+05:30",
+ "last_run_at": "2026-12-17T15:45:45+05:30",
  "open": [
   {
    "breakout_session": "2026-12-14",
@@ -189,7 +189,9 @@
    "last_checked": "2026-12-17",
    "leg1_hit": false,
    "leg1_notified": false,
+   "leg1_price": null,
    "leg1_qty": 8,
+   "leg1_session": null,
    "level_26w": 1075.0,
    "level_52w": 1075.0,
    "mae_pct": 0.0,
