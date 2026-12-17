@@ -3,7 +3,9 @@
 Post-26W Breakout · 2-3 Candle Pullback Turn Entry & Runner Alert (V2 Precision).
 
 Live Stage-2 execution companion to `pullback_backtest.py --preset v2`.
-Watches fresh Stage-1 26W breakouts recorded by `scan.py` (`state.json`) and
+An optional `v2_buffered` preset adds a 0.15×ATR14 tolerance below the
+breakout-bar low while leaving every other V2 rule unchanged. The config default
+remains `v2`. Watches fresh Stage-1 26W breakouts recorded by `scan.py` (`state.json`) and
 fires real-time actionable alerts when a stock prints a qualifying 2nd- or
 3rd-candle buyer-rejection turn setup — with ZERO bar hindsight — then tracks
 every open trade through Tranche-1 (+1.40R), -0.50R runner protection,

@@ -160,6 +160,23 @@ def test_no_lookahead_between_cutoff_and_future_bars():
 # --------------------------------------------------------------------------- #
 #  2. Exact WOCKPHARMA 3rd-Candle Turn & Entry Mode Behavior
 # --------------------------------------------------------------------------- #
+def test_breakout_low_atr_buffer_is_optional_and_defaults_to_strict_hold():
+    from dataclasses import replace
+
+    daily = make_wockpharma_fixture(include_continuation=False)
+    evs = pb.enumerate_scanner_breakouts("WOCKPHARMA", daily, default_strategy(), date(2026, 11, 1))
+    assert len(evs) == 1
+    ev = replace(evs[0], brk_low=2345.0)  # synthetic floor just above the pullback low
+    feats = pb.causal_daily_features(daily)
+    base = pb.PullbackParams.from_preset("v2")
+
+    assert pb.evaluate_pullback_event(ev, feats, base) is None
+    buffered = pb.PullbackParams.from_preset("v2_buffered")
+    trade = pb.evaluate_pullback_event(ev, feats, buffered)
+    assert trade is not None
+    assert trade.entry_session == "2026-12-04"
+
+
 def test_wockpharma_dec_2026_exact_3rd_candle_pullback_signal():
     daily = make_wockpharma_fixture(include_continuation=False)
     scfg = default_strategy()
@@ -467,13 +484,17 @@ def test_engine_reuses_live_strategy_and_never_touches_live_state_or_telegram():
     assert "contents: read" in wf, "research backtest workflow must be read-only"
     assert "git push" not in wf and "git commit" not in wf
     assert 'default: "v2"' in wf, "workflow should default to V2 optimized preset"
+    assert "- v2_buffered" in wf, "manual research workflow should expose the additive buffered preset"
 
 
 # --------------------------------------------------------------------------- #
 #  6. V2 Precision Presets, 4-Pillar Gates & Asymmetric Runner Tests
 # --------------------------------------------------------------------------- #
 def test_presets_are_well_formed_and_distinct():
+    from dataclasses import asdict
+
     v2 = pb.PullbackParams.from_preset("v2")
+    v2b = pb.PullbackParams.from_preset("v2_buffered")
     v2s = pb.PullbackParams.from_preset("v2_single")
     v2a = pb.PullbackParams.from_preset("v2_active")
     v1 = pb.PullbackParams.from_preset("v1")
@@ -489,6 +510,15 @@ def test_presets_are_well_formed_and_distinct():
     assert v2.stall_bars == 12
     assert v2.scale_out_weight == 0.35 and v2.scale_out_r == 1.40 and v2.post_scale_stop_r == -0.50
     assert v2.target_mode == "chandelier"
+    assert v2.breakout_low_buffer_atr == 0.0
+
+    # The new variant differs from V2 only by the tested 0.15 ATR structural tolerance.
+    assert v2b.preset_name == "v2_buffered"
+    assert v2b.breakout_low_buffer_atr == 0.15
+    buffered_fields = asdict(v2b)
+    v2_fields = asdict(v2)
+    buffered_fields.update(preset_name=v2_fields["preset_name"], breakout_low_buffer_atr=0.0)
+    assert buffered_fields == v2_fields
 
     assert v2s.scale_out_weight == 0.0 and v2s.target_mode == "chandelier"
     assert v2a.min_turn_vol_ratio < v2.min_turn_vol_ratio

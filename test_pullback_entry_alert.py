@@ -114,6 +114,21 @@ def test_config_pullback_entry_section_loads_and_validates():
     assert s.preset == "v2" and s.catchup_sessions == 3
 
 
+def test_v2_buffered_preset_is_selectable_in_live_alert_without_changing_default(tmp_path):
+    cfg_path = _write_isolated_env(tmp_path, state_scan={}, snap_rows=[], preset="v2_buffered")
+    cfg = load_config(cfg_path)
+    settings = pea.alert_settings(cfg)
+    buffered = pb.PullbackParams.from_preset(settings.preset)
+    default = pb.PullbackParams.from_preset("v2")
+
+    assert settings.preset == "v2_buffered"
+    assert buffered.breakout_low_buffer_atr == 0.15
+    assert buffered.max_undercut_level_pct == default.max_undercut_level_pct == 4.0
+    assert buffered.hold_breakout_low is default.hold_breakout_low is True
+    assert default.breakout_low_buffer_atr == 0.0
+    assert load_config(ROOT / "config.yaml").pullback_entry.preset == "v2"
+
+
 def test_intraday_forming_alert_fires_on_wockpharma_before_close_and_dedupes(tmp_path, monkeypatch):
     df_full = make_wockpharma_fixture(include_continuation=False)
     # Historical bars through 2026-12-03, plus live intraday quote on 2026-12-04 @ 15:16 IST

@@ -4,7 +4,9 @@ name: Pullback 2-3 Candle Backtest (manual research)
 # 2nd/3rd-candle small pullback rule over the full NSE equity history and
 # produces a comprehensive V2 optimization PDF report + full trade register CSV.
 #
-# Defaults to the V2 Precision Optimized Model (`preset: v2`):
+# Defaults to the V2 Precision Optimized Model (`preset: v2`). The additional
+# `v2_buffered` option runs the same V2 rules with a 0.15 ATR tolerance below
+# the breakout-candle low; it does not change the V2 default.
 #   - 4-Pillar Entry Conviction Gate: Candles +2/+3 only, Pure-Equity Breadth (>EMA50) >= 42%,
 #     True 52W High, ATR% in [2.3%, 5.5%], Turn Volume >= 0.85x Avg Pullback Volume
 #   - Smart Small-Loss SL: TightStruct (max(E-1.75*ATR, PB_Low-0.35*ATR), risk<=6.5%,
@@ -19,10 +21,11 @@ on:
   workflow_dispatch:
     inputs:
       preset:
-        description: "Model preset (v2 = Precision 2-Tranche | v2_single = 1-Lot Runner | v2_active = Higher Freq | v1 = Legacy 3R)"
+        description: "Model preset (v2 = Precision 2-Tranche | v2_buffered = V2 + 0.15 ATR breakout-low buffer | v2_single = 1-Lot Runner | v2_active = Higher Freq | v1 = Legacy 3R)"
         type: choice
         options:
           - v2
+          - v2_buffered
           - v2_single
           - v2_active
           - v1
