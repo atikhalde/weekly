@@ -373,7 +373,7 @@ precision_ob_entry:
 # ---------------------------------------------------------------------------
 pullback_entry:
   enabled: true
-  preset: "v2"                              # v2 | v2_single | v2_active | v1
+  preset: "v2"                              # v2 | v2_buffered (adds 0.15 ATR breakout-low buffer) | v2_single | v2_active | v1
   state_file: "pullback_entry_state.json"   # its OWN isolated state file
   catchup_sessions: 3                       # first-run & cron-skip safety window
   max_cycle_age_days: 28                    # active window for +2/+3 candle checks

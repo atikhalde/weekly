@@ -84,7 +84,7 @@ ROOT = Path(__file__).resolve().parent
 log = logging.getLogger("pullback_backtest")
 
 HORIZONS = (1, 3, 5, 10, 20)
-PRESET_CHOICES = ("v2", "v2_single", "v2_active", "v1")
+PRESET_CHOICES = ("v2", "v2_buffered", "v2_single", "v2_active", "v1")
 
 
 # --------------------------------------------------------------------------- #
@@ -100,7 +100,8 @@ class PullbackParams:
     max_impulse_bars: int = 0               # 0 = anchor to T+0 breakout candle; 1..2 = allow green extension
 
     # Pullback geometry & volume contraction
-    hold_breakout_low: bool = True          # pullback low must stay >= breakout bar low
+    hold_breakout_low: bool = True          # enforce breakout-bar-low floor
+    breakout_low_buffer_atr: float = 0.0    # allow the pullback low this many ATR below breakout-bar low
     max_pullback_atr: float = 1.6           # max (peak_high - min_pb_low) / ATR14
     max_undercut_level_pct: float = 4.0     # allow low up to X% below 26W level (absorbs PDL sweeps)
     max_pb_vol_ratio: float = 0.80          # avg pullback volume / breakout volume
@@ -151,7 +152,7 @@ class PullbackParams:
         p = str(preset or "v2").strip().lower()
         if p == "v1":
             return cls(preset_name="v1")
-        if p in ("v2", "v2_single", "v2_active"):
+        if p in ("v2", "v2_buffered", "v2_single", "v2_active"):
             base = cls(
                 preset_name=p,
                 entry_mode="turn",
@@ -189,7 +190,10 @@ class PullbackParams:
                 time_stop_sessions=120,
                 round_trip_cost_pct=0.22,
             )
-            if p == "v2_single":
+            if p == "v2_buffered":
+                # Additional geometry-only experiment; all other V2 rules stay identical.
+                base.breakout_low_buffer_atr = 0.15
+            elif p == "v2_single":
                 base.scale_out_weight = 0.0
                 base.chandelier_atr_mult = 3.6
             elif p == "v2_active":
@@ -849,8 +853,13 @@ def evaluate_pullback_event(
         min_pb_low = float(min(l[peak_i + 1:depth_end + 1]))
         min_pb_low_full = float(min(l[peak_i + 1:k + 1])) if params.entry_mode == "high_break" else min_pb_low
 
-        if params.hold_breakout_low and min_pb_low_full < ev.brk_low:
-            note(f"  candle +{candle_num} ({dates[k]}): REJECT — low {min_pb_low_full:.2f} broke breakout low {ev.brk_low:.2f}")
+        breakout_low_floor = ev.brk_low - params.breakout_low_buffer_atr * atr_ref
+        if params.hold_breakout_low and min_pb_low_full < breakout_low_floor:
+            note(
+                f"  candle +{candle_num} ({dates[k]}): REJECT — low {min_pb_low_full:.2f} "
+                f"broke breakout-low floor {breakout_low_floor:.2f} "
+                f"(breakout low {ev.brk_low:.2f} - {params.breakout_low_buffer_atr:.2f} ATR)"
+            )
             continue
 
         vs_lvl_pct = (min_pb_low_full / ev.level_26w - 1.0) * 100.0
@@ -1849,6 +1858,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[1])
     ap.add_argument("--preset", choices=list(PRESET_CHOICES), default="v2",
                     help="Model preset: v2 (default, optimized 2-tranche precision runner), "
+                         "v2_buffered (V2 plus a 0.15 ATR breakout-low tolerance), "
                          "v2_single (1-lot uncapped chandelier runner), v2_active (higher trade frequency), "
                          "or v1 (legacy 2*ATR / 3R baseline)")
     ap.add_argument("--data-dir", default=None,
@@ -1875,6 +1885,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--max-impulse-bars", type=int, default=None)
     ap.add_argument("--max-pullback-atr", type=float, default=None)
     ap.add_argument("--max-undercut-pct", type=float, default=None)
+    ap.add_argument("--breakout-low-buffer-atr", type=float, default=None,
+                    help="When holding breakout low, permit the pullback low this many ATR below it")
+    ap.add_argument("--no-hold-breakout-low", dest="hold_breakout_low", action="store_false", default=None,
+                    help="Disable the breakout-candle-low structure floor")
     ap.add_argument("--max-vol-ratio", type=float, default=None)
     ap.add_argument("--min-turn-vol-ratio", type=float, default=None)
     ap.add_argument("--min-clv", type=float, default=None)
@@ -1926,6 +1940,8 @@ def main(argv: list[str] | None = None) -> int:
         "max_impulse_bars": args.max_impulse_bars,
         "max_pullback_atr": args.max_pullback_atr,
         "max_undercut_level_pct": args.max_undercut_pct,
+        "breakout_low_buffer_atr": args.breakout_low_buffer_atr,
+        "hold_breakout_low": args.hold_breakout_low,
         "max_pb_vol_ratio": args.max_vol_ratio,
         "min_turn_vol_ratio": args.min_turn_vol_ratio,
         "min_turn_clv": args.min_clv,
