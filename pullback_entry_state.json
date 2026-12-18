@@ -171,8 +171,8 @@
   "WINDMACHIN|2026-11-23": "expired|WINDMACHIN|2026-11-23",
   "WOCKPHARMA|2026-12-01": "confirm|WOCKPHARMA|2026-12-04"
  },
- "last_run": "postclose 2026-12-17",
- "last_run_at": "2026-12-17T15:45:45+05:30",
+ "last_run": "intraday 2026-12-18",
+ "last_run_at": "2026-12-18T14:45:51+05:30",
  "open": [
   {
    "breakout_session": "2026-12-14",
@@ -363,6 +363,17 @@
    "symbol": "BBOX",
    "week": "2026-12-07"
   },
+  "BSE|2026-12-18": {
+   "bar_time": "2026-12-18T10:20+05:30",
+   "breakout_session": "2026-12-18",
+   "entry_level": 4219.8999,
+   "exchange_segment": "NSE_EQ",
+   "level_52": 4446.7998,
+   "price": 4229.8999,
+   "security_id": "19585",
+   "symbol": "BSE",
+   "week": "2026-12-14"
+  },
   "CANTABIL|2026-12-11": {
    "bar_time": "2026-12-11T09:50+05:30",
    "breakout_session": "2026-12-11",
@@ -527,6 +538,17 @@
    "security_id": "3351",
    "symbol": "SUNPHARMA",
    "week": "2026-12-14"
+  },
+  "TORNTPHARM|2026-12-18": {
+   "bar_time": "2026-12-18T14:45+05:30",
+   "breakout_session": "2026-12-18",
+   "entry_level": 5250.0,
+   "exchange_segment": "NSE_EQ",
+   "level_52": 5250.0,
+   "price": 5251.0,
+   "security_id": "3518",
+   "symbol": "TORNTPHARM",
+   "week": "2026-12-14"
   }
  },
  "stage1_locks": {
@@ -554,6 +576,11 @@
    "bar_time": "2026-12-08T13:20+05:30",
    "entry_level": 1085.0,
    "price": 1096.85
+  },
+  "BSE": {
+   "bar_time": "2026-12-18T10:20+05:30",
+   "entry_level": 4219.8999,
+   "price": 4229.8999
   },
   "CANTABIL": {
    "bar_time": "2026-12-11T09:50+05:30",
@@ -629,12 +656,17 @@
    "bar_time": "2026-12-16T10:30+05:30",
    "entry_level": 2046.9,
    "price": 2049.3999
+  },
+  "TORNTPHARM": {
+   "bar_time": "2026-12-18T14:45+05:30",
+   "entry_level": 5250.0,
+   "price": 5251.0
   }
  },
  "stage1_scan": {
   "completed_session": "2026-12-17",
-  "intraday_session": "2026-12-17",
-  "last_scanned_at": "2026-12-17T15:31:01+05:30",
+  "intraday_session": "2026-12-18",
+  "last_scanned_at": "2026-12-18T14:45:51+05:30",
   "week": "2026-12-14"
  }
 }
