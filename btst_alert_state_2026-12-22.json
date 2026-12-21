@@ -1,0 +1,26 @@
+{
+  "date": "2026-12-22",
+  "scan_time": "00:55",
+  "generated_at_ist": "2026-12-22T00:55:33",
+  "too_late": false,
+  "too_early": true,
+  "top3_actionable": [
+    {
+      "symbol": "JSWHL",
+      "badge": "\ud83d\udfe2 Confirmed",
+      "tier": "B",
+      "arm": "aged_B",
+      "pre": 3,
+      "price": 12622.0,
+      "qty": 7,
+      "invest": 88354.0,
+      "day_ret": 18.661276675754436,
+      "rvol": 26.446482999826113,
+      "close_pos": 0.9832324173265021,
+      "prime": "\ud83d\udd25 Prime #2"
+    }
+  ],
+  "next_anticipated": [],
+  "excluded_locked": [],
+  "enterable": true
+}
