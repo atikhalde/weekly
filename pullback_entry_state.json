@@ -173,8 +173,8 @@
   "WINDMACHIN|2026-11-23": "expired|WINDMACHIN|2026-11-23",
   "WOCKPHARMA|2026-12-01": "confirm|WOCKPHARMA|2026-12-04"
  },
- "last_run": "postclose 2026-12-18",
- "last_run_at": "2026-12-18T15:31:01+05:30",
+ "last_run": "intraday 2026-12-21",
+ "last_run_at": "2026-12-21T14:45:55+05:30",
  "open": [
   {
    "breakout_session": "2026-12-14",
@@ -377,6 +377,17 @@
    "security_id": "3435",
    "symbol": "BBOX",
    "week": "2026-12-07"
+  },
+  "BELRISE|2026-12-21": {
+   "bar_time": "2026-12-21T09:55+05:30",
+   "breakout_session": "2026-12-21",
+   "entry_level": 268.2,
+   "exchange_segment": "NSE_EQ",
+   "level_52": 268.2,
+   "price": 269.16,
+   "security_id": "757102",
+   "symbol": "BELRISE",
+   "week": "2026-12-21"
   },
   "BSE|2026-12-18": {
    "bar_time": "2026-12-18T10:20+05:30",
@@ -597,6 +608,11 @@
    "entry_level": 1085.0,
    "price": 1096.85
   },
+  "BELRISE": {
+   "bar_time": "2026-12-21T09:55+05:30",
+   "entry_level": 268.2,
+   "price": 269.16
+  },
   "BSE": {
    "bar_time": "2026-12-18T10:20+05:30",
    "entry_level": 4219.8999,
@@ -685,8 +701,8 @@
  },
  "stage1_scan": {
   "completed_session": "2026-12-18",
-  "intraday_session": "2026-12-18",
-  "last_scanned_at": "2026-12-18T15:31:01+05:30",
-  "week": "2026-12-14"
+  "intraday_session": "2026-12-21",
+  "last_scanned_at": "2026-12-21T14:45:55+05:30",
+  "week": "2026-12-21"
  }
 }
