@@ -1,89 +1,27 @@
 {
-  "date": "2026-12-18",
-  "scan_time": "15:24",
-  "generated_at_ist": "2026-12-18T15:24:28",
+  "date": "2026-12-21",
+  "scan_time": "15:15",
+  "generated_at_ist": "2026-12-21T15:15:35",
   "too_late": false,
   "too_early": false,
   "top3_actionable": [
     {
-      "symbol": "BLS",
-      "badge": "\ud83d\udfe2 Confirmed",
-      "tier": "B",
-      "arm": "fresh_B",
-      "pre": 5,
-      "price": 293.0,
-      "qty": 341,
-      "invest": 99913.0,
-      "day_ret": 3.9191300991520794,
-      "rvol": 9.86655419895823,
-      "close_pos": 0.9905379285950187,
-      "prime": "\ud83d\udd25 Prime #2"
-    },
-    {
-      "symbol": "CENTUM",
+      "symbol": "SAILIFE",
       "badge": "\ud83d\udd2d Anticipate",
-      "tier": "PRE 7/8",
-      "arm": "ant_above",
-      "pre": 7,
-      "price": 5281.5,
-      "qty": 18,
-      "invest": 95067.0,
-      "day_ret": 7.8936057411523874,
-      "rvol": 3.877075111168873,
-      "close_pos": 0.9825525804582176,
-      "gap_pct": -5.6405640564056405,
-      "prime": ""
-    },
-    {
-      "symbol": "GROWW",
-      "badge": "\ud83d\udd2d Anticipate",
-      "tier": "PRE 7/8",
-      "arm": "ant_above",
-      "pre": 7,
-      "price": 246.47999572753906,
-      "qty": 405,
-      "invest": 99824.39826965332,
-      "day_ret": 4.396437677122478,
-      "rvol": 1.8216455225037866,
-      "close_pos": 0.9527268843217329,
-      "gap_pct": -1.482209639473421,
-      "prime": ""
-    }
-  ],
-  "next_anticipated": [
-    {
-      "symbol": "AARTIPHARM",
-      "close": 1241.199951171875,
-      "level": 1202.5999755859375,
-      "which": "C",
-      "gap_pct": -3.2097103250921495,
-      "side": "above",
+      "tier": "PRE 6/8",
+      "arm": "ant_below",
       "pre": 6,
-      "ret_12m": 65.95800383136572,
-      "dist_200dma": 55.85577720906147,
-      "day_ret": 3.580063472892614,
-      "prev_close": 1192.5999755859375,
-      "high": 1243.1,
-      "close_pos": 0.9690546039557126,
-      "rvol": 0.7252168229774655,
-      "vol_today": 470565.0,
-      "vma50": 648861.12,
-      "vma_bars": 50,
-      "atr_pct": 4.430909315961406,
-      "turnover_cr": 67.58748339544556,
-      "partial_frac": 1.0,
-      "base_from_high": -3.31577011869173,
-      "ret_3m_prior": 46.69126390970941,
-      "ok": true,
-      "mcap_cr": 9309.99,
-      "rank": 2
+      "price": 2152.800048828125,
+      "qty": 46,
+      "invest": 99028.80224609375,
+      "day_ret": 4.912283081292634,
+      "rvol": 0.5339246962634131,
+      "close_pos": 0.9247710901662844,
+      "gap_pct": 1.4285691928514195,
+      "prime": "\u2b50 Prime #1"
     }
   ],
-  "excluded_locked": [
-    [
-      "BLISSGVS",
-      "Locked at Upper Circuit +5%"
-    ]
-  ],
+  "next_anticipated": [],
+  "excluded_locked": [],
   "enterable": true
 }

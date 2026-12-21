@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-21",
+  "scan_time": "15:15",
+  "generated_at_ist": "2026-12-21T15:15:35",
+  "too_late": false,
+  "too_early": false,
+  "top3_actionable": [
+    {
+      "symbol": "SAILIFE",
+      "badge": "\ud83d\udd2d Anticipate",
+      "tier": "PRE 6/8",
+      "arm": "ant_below",
+      "pre": 6,
+      "price": 2152.800048828125,
+      "qty": 46,
+      "invest": 99028.80224609375,
+      "day_ret": 4.912283081292634,
+      "rvol": 0.5339246962634131,
+      "close_pos": 0.9247710901662844,
+      "gap_pct": 1.4285691928514195,
+      "prime": "\u2b50 Prime #1"
+    }
+  ],
+  "next_anticipated": [],
+  "excluded_locked": [],
+  "enterable": true
+}
