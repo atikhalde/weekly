@@ -232,8 +232,8 @@ cannot work.
 
 ## Do the GitHub crons need removing?
 
-**No — leave them.** They stay as a fallback for when cron-job.org itself has
-an outage. They cannot cause double-runs:
+**Mostly no — leave them.** They stay as a fallback for when cron-job.org
+itself has an outage. They cannot cause double-runs:
 
 - `concurrency:` groups in each workflow prevent overlapping runs
 - `state.json` de-duplicates alerts
@@ -241,6 +241,29 @@ an outage. They cannot cause double-runs:
 - `ob_precision_state.json` de-duplicates precision-OB alerts on
   `(symbol, zone, kind, tap number)` — and `ob_tap_scan.py` treats `state.json`
   as **read-only**, so the two 5-minute jobs can never fight over it
+
+### The one exception — `btst.yml` (22-Dec-2026)
+
+The BTST schedule was **removed**, and this is the one job where "leave the
+GitHub cron as a fallback" is wrong. The ten-minute entry window makes a late
+run worthless, and GitHub's scheduler is not a few minutes late — it is *hours*
+late, every day:
+
+| date | scheduled (UTC) | actually fired | IST |
+|---|---|---|---|
+| 16-Dec | 09:40 / 09:45 | 19:38 / 19:39 | 01:08 / 01:09 |
+| 17-Dec | 09:40 / 09:45 | 16:02 / 16:05 | 21:32 / 21:35 |
+| 18-Dec | 09:40 / 09:45 | 15:56 / 15:57 | 21:26 / 21:27 |
+| 21-Dec | 09:40 / 09:45 | 19:25 / 19:29 | 00:55 / 00:59 |
+| 22-Dec | 09:40 / 09:45 | 17:13 / 17:15 | **22:43 / 22:45** |
+
+So on 22-Dec the fallback fired twice after the close and sent two
+`⛔ TOO LATE` messages. A fallback that can only ever produce an unfillable
+alert buys nothing, so `schedule:` is gone from `btst.yml`. The on-time trigger
+is the cron-job.org `workflow_dispatch` (observed 15:15 / 15:20 / 15:24 IST),
+and a first-step IST time gate now skips any run landing after 16:30 IST that
+is not an explicit `--after-close` review — so no trigger can send a TOO LATE
+alert again.
 
 ---
 
@@ -268,3 +291,9 @@ Even if a schedule slips again, `btst.py` will no longer lie about it:
 The alert still sends and picks are still written — suppressing them would hide
 the outage, which is the mistake BUG 49 was about. You will *see* the problem
 at the top of the message instead of acting on an unfillable price.
+
+Since 22-Dec-2026 that safety net only applies to a *same-session* slip. The
+workflow's first step skips the scan entirely when the IST clock is past
+16:30 and the run is not an explicit `--after-close` review, so a trigger that
+fires hours late (the removed GitHub schedule, a queued dispatch) produces no
+message at all rather than a TOO LATE one.

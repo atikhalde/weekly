@@ -27,7 +27,23 @@ name: BTST Scan (15:20 IST)
 #      MISSED and tradeable=0 instead), so if the schedule slips again the
 #      alert is honest rather than unfillable.
 #
-# The cron below is now the FALLBACK, not the primary trigger.
+# 2026-12-22 - THE GITHUB SCHEDULE WAS REMOVED. It had become pure noise.
+# On 22-Dec its two runs fired at 17:13Z / 17:15Z (22:43 / 22:45 IST) instead
+# of 09:40Z / 09:45Z - 7.5 HOURS late, long after the close - and each sent a
+# "TOO LATE" message. This is chronic, not a one-off:
+#     16-Dec 19:38Z (01:08 IST)   17-Dec 16:02Z (21:32 IST)
+#     18-Dec 15:56Z (21:26 IST)   21-Dec 19:25Z (00:55 IST)
+# A scheduler that is always hours late cannot serve a ten-minute entry
+# window, so the trigger is gone rather than left to fire into the dark. The
+# schedule was also worthless as a "fallback": a run at 22:43 can never
+# produce a fillable alert, so it bought nothing.
+#
+# The job is now driven ONLY by the external, on-time trigger:
+#   cron-job.org -> workflow_dispatch, observed at 15:15 / 15:20 / 15:24 IST
+#   (and/or repository_dispatch {"event_type":"btst"}).
+# A time gate as the first step is the belt to that braces: a run landing
+# after 16:30 IST that is not an explicit --after-close review exits before
+# the scan, so no future trigger can send a TOO LATE alert again.
 #
 # To wire cron-job.org (15:18 IST, Mon-Fri):
 #   POST https://api.github.com/repos/atikhalde/weekly/dispatches
@@ -47,11 +63,11 @@ name: BTST Scan (15:20 IST)
 # and the ledger entry are guaranteed to be the same trade at the same price.
 # It never places orders and never touches state.json.
 on:
-  schedule:
-    # 15:15 IST (Primary 15:15-15:20 BTST execution scan) and 15:10 IST (Warmup & early heads-up)
-    - cron: "45 9 * * 1-5" # 09:45 UTC = 15:15 IST (Primary 15:15-15:20 BTST execution scan)
-    - cron: "40 9 * * 1-5" # 09:40 UTC = 15:10 IST (Early heads-up & cache warmup)
-  # Primary zero-latency trigger: cron-job.org POSTs {"event_type":"btst"} at 15:16 IST.
+  # Primary zero-latency trigger: cron-job.org POSTs {"event_type":"btst"} at
+  # 15:16-15:18 IST (observed as workflow_dispatch at 15:15 / 15:20 / 15:24 IST).
+  # There is deliberately NO `schedule:` here - see the header: GitHub's
+  # scheduler fires this job 6-8 hours late and only ever produced TOO LATE
+  # noise.
   repository_dispatch:
     types: [btst]
   workflow_dispatch:
@@ -86,18 +102,46 @@ jobs:
     # checkout + pip + a scan that has already stopped itself.
     timeout-minutes: 14
     steps:
+      # 2026-12-22: the backstop for "don't want this very late". GitHub's
+      # schedule trigger (since removed) fired this job 7.5h late on 22-Dec
+      # and sent two TOO LATE alerts at 22:43 / 22:45 IST. Any run that lands
+      # after 16:30 IST - long past btst.py's own 15:26 deadline - can only
+      # ever produce an unfillable alert, so it exits before the scan and
+      # before Telegram. An explicit --after-close review is always allowed,
+      # because being after the close is that mode's whole purpose.
+      - name: Gate on the IST entry window
+        id: gate
+        env:
+          # Passed through env so the shell can normalise it: GitHub renders a
+          # boolean input as "true"/"True" depending on context, and an empty
+          # string when the event carries no inputs (repository_dispatch).
+          AFTER_CLOSE: ${{ inputs.after_close }}
+        run: |
+          IST_HM=$(python3 -c "from datetime import datetime;from zoneinfo import ZoneInfo;n=datetime.now(ZoneInfo('Asia/Kolkata'));print(n.hour*100+n.minute)")
+          echo "IST now: ${IST_HM} (event=${{ github.event_name }}, after_close=${AFTER_CLOSE:-unset})"
+          if [ "${AFTER_CLOSE,,}" != "true" ] && [ "$IST_HM" -gt 1630 ]; then
+            echo "landed at ${IST_HM} IST, after the entry window, and not an --after-close review - skipping the scan"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/checkout@v4
+        if: steps.gate.outputs.run == 'true'
         with:
           fetch-depth: 1
 
       - uses: actions/setup-python@v5
+        if: steps.gate.outputs.run == 'true'
         with:
           python-version: "3.11"
           cache: pip
 
       - run: pip install -r requirements.txt
+        if: steps.gate.outputs.run == 'true'
 
       - name: Scan for BTST setups
+        if: steps.gate.outputs.run == 'true'
         env:
           DHAN_CLIENT_ID: ${{ secrets.DHAN_CLIENT_ID }}
           DHAN_ACCESS_TOKEN: ${{ secrets.DHAN_ACCESS_TOKEN }}
@@ -114,7 +158,7 @@ jobs:
             ${{ inputs.debug_vma && format('--debug-vma {0}', inputs.debug_vma) || '' }}
 
       - name: Commit the picks file
-        if: success()
+        if: success() && steps.gate.outputs.run == 'true'
         run: |
           if [[ ! -f btst_picks.csv && ! -f anticipate_picks.csv && ! -f btst_alert_state.json ]]; then
             echo "no picks today - nothing to commit"
