@@ -1,44 +1,41 @@
 {
   "date": "2026-12-22",
-  "scan_time": "15:20",
-  "generated_at_ist": "2026-12-22T15:20:36",
+  "scan_time": "15:24",
+  "generated_at_ist": "2026-12-22T15:24:35",
   "too_late": false,
   "too_early": false,
-  "top3_actionable": [],
-  "next_anticipated": [
+  "top3_actionable": [
+    {
+      "symbol": "JSWHL",
+      "badge": "\ud83d\udfe2 Confirmed",
+      "tier": "B",
+      "arm": "fresh_B",
+      "pre": 4,
+      "price": 14930.0,
+      "qty": 6,
+      "invest": 89580.0,
+      "day_ret": 16.38603055815404,
+      "rvol": 39.78953239445862,
+      "close_pos": 0.9809853068280034,
+      "prime": "\ud83d\udd25 Prime #2"
+    },
     {
       "symbol": "SETL",
-      "close": 566.7999877929688,
-      "level": 551.9500122070312,
-      "which": "C",
-      "gap_pct": -2.6904566097495466,
-      "side": "above",
+      "badge": "\ud83d\udd2d Anticipate",
+      "tier": "PRE 6/8",
+      "arm": "ant_above",
       "pre": 6,
-      "ret_12m": 264.87704464733184,
-      "dist_200dma": 107.86680864349778,
-      "day_ret": 3.0732792559727162,
-      "prev_close": 549.1500244140625,
-      "high": 567.0,
-      "close_pos": 0.9941856957825447,
-      "rvol": 1.3677157849855508,
-      "vol_today": 981585.0,
-      "vma50": 717682.0,
-      "vma_bars": 50,
-      "atr_pct": 5.1032116574997275,
-      "turnover_cr": 36.575928328071896,
-      "partial_frac": 1.0,
-      "base_from_high": -3.4885721592157304,
-      "ret_3m_prior": 36.48565082232869,
-      "ok": true,
-      "mcap_cr": 7537.43,
-      "rank": 1
+      "price": 565.5,
+      "qty": 176,
+      "invest": 99528.0,
+      "day_ret": 2.8368748669469257,
+      "rvol": 1.3918392825791925,
+      "close_pos": 0.9563953797838931,
+      "gap_pct": -2.4549302460901616,
+      "prime": ""
     }
   ],
-  "excluded_locked": [
-    [
-      "SETL",
-      "Locked at Upper Circuit +2%"
-    ]
-  ],
+  "next_anticipated": [],
+  "excluded_locked": [],
   "enterable": true
 }
