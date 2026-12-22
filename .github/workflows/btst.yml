@@ -111,10 +111,15 @@ jobs:
       # because being after the close is that mode's whole purpose.
       - name: Gate on the IST entry window
         id: gate
+        env:
+          # Passed through env so the shell can normalise it: GitHub renders a
+          # boolean input as "true"/"True" depending on context, and an empty
+          # string when the event carries no inputs (repository_dispatch).
+          AFTER_CLOSE: ${{ inputs.after_close }}
         run: |
           IST_HM=$(python3 -c "from datetime import datetime;from zoneinfo import ZoneInfo;n=datetime.now(ZoneInfo('Asia/Kolkata'));print(n.hour*100+n.minute)")
-          echo "IST now: ${IST_HM} (event=${{ github.event_name }})"
-          if [ "${{ inputs.after_close }}" != "true" ] && [ "$IST_HM" -gt 1630 ]; then
+          echo "IST now: ${IST_HM} (event=${{ github.event_name }}, after_close=${AFTER_CLOSE:-unset})"
+          if [ "${AFTER_CLOSE,,}" != "true" ] && [ "$IST_HM" -gt 1630 ]; then
             echo "landed at ${IST_HM} IST, after the entry window, and not an --after-close review - skipping the scan"
             echo "run=false" >> "$GITHUB_OUTPUT"
           else
