@@ -113,6 +113,7 @@
   "DRREDDY|2026-12-07": "expired|DRREDDY|2026-12-07",
   "DVL|2026-11-13": "expired|DVL|2026-11-13",
   "EICHERMOT|2026-11-23": "expired|EICHERMOT|2026-11-23",
+  "FAZE3Q|2026-12-17": "expired|FAZE3Q|2026-12-17",
   "FEDERALBNK|2026-11-20": "expired|FEDERALBNK|2026-11-20",
   "FILATEX|2026-11-17": "expired|FILATEX|2026-11-17",
   "FLUOROCHEM|2026-11-19": "expired|FLUOROCHEM|2026-11-19",
@@ -166,6 +167,7 @@
   "SGFIN|2026-11-16": "expired|SGFIN|2026-11-16",
   "SHAILY|2026-12-16": "expired|SHAILY|2026-12-16",
   "SHARDAMOTR|2026-12-01": "expired|SHARDAMOTR|2026-12-01",
+  "SPAL|2026-12-17": "expired|SPAL|2026-12-17",
   "STARHEALTH|2026-12-08": "expired|STARHEALTH|2026-12-08",
   "SUDEEPPHRM|2026-12-03": "expired|SUDEEPPHRM|2026-12-03",
   "SUNPHARMA|2026-12-16": "expired|SUNPHARMA|2026-12-16",
@@ -178,8 +180,8 @@
   "WINDMACHIN|2026-11-23": "expired|WINDMACHIN|2026-11-23",
   "WOCKPHARMA|2026-12-01": "confirm|WOCKPHARMA|2026-12-04"
  },
- "last_run": "intraday 2026-12-22",
- "last_run_at": "2026-12-22T15:30:59+05:30",
+ "last_run": "postclose 2026-12-22",
+ "last_run_at": "2026-12-22T15:45:47+05:30",
  "open": [
   {
    "breakout_session": "2026-12-14",
@@ -193,7 +195,7 @@
    "highest_high": 1188.9,
    "initial_stop": 1065.0724,
    "invested": 24673.0,
-   "last_checked": "2026-12-21",
+   "last_checked": "2026-12-22",
    "leg1_hit": false,
    "leg1_notified": false,
    "leg1_price": null,
@@ -212,7 +214,7 @@
    "scale_out_r": 1.4,
    "scale_out_weight": 0.35,
    "security_id": "25328",
-   "sessions_held": 2,
+   "sessions_held": 3,
    "status": "open",
    "symbol": "APLLTD",
    "tp1_price": 1200.4987
@@ -253,6 +255,7 @@
   "expired|DRREDDY|2026-12-07": "2026-12-10T15:31:35+05:30",
   "expired|DVL|2026-11-13": "2026-12-08T02:32:18+05:30",
   "expired|EICHERMOT|2026-11-23": "2026-12-08T02:32:18+05:30",
+  "expired|FAZE3Q|2026-12-17": "2026-12-22T15:45:47+05:30",
   "expired|FEDERALBNK|2026-11-20": "2026-12-08T02:32:18+05:30",
   "expired|FILATEX|2026-11-17": "2026-12-08T02:32:18+05:30",
   "expired|FLUOROCHEM|2026-11-19": "2026-12-08T02:32:18+05:30",
@@ -306,6 +309,7 @@
   "expired|SGFIN|2026-11-16": "2026-12-08T02:32:18+05:30",
   "expired|SHAILY|2026-12-16": "2026-12-21T15:31:09+05:30",
   "expired|SHARDAMOTR|2026-12-01": "2026-12-08T02:32:18+05:30",
+  "expired|SPAL|2026-12-17": "2026-12-22T15:45:47+05:30",
   "expired|STARHEALTH|2026-12-08": "2026-12-11T15:31:37+05:30",
   "expired|SUDEEPPHRM|2026-12-03": "2026-12-08T15:31:45+05:30",
   "expired|SUNPHARMA|2026-12-16": "2026-12-21T15:31:09+05:30",
@@ -726,9 +730,9 @@
   }
  },
  "stage1_scan": {
-  "completed_session": "2026-12-21",
+  "completed_session": "2026-12-22",
   "intraday_session": "2026-12-22",
-  "last_scanned_at": "2026-12-22T15:30:59+05:30",
+  "last_scanned_at": "2026-12-22T15:45:47+05:30",
   "week": "2026-12-21"
  }
 }
