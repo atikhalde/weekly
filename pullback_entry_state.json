@@ -178,8 +178,8 @@
   "WINDMACHIN|2026-11-23": "expired|WINDMACHIN|2026-11-23",
   "WOCKPHARMA|2026-12-01": "confirm|WOCKPHARMA|2026-12-04"
  },
- "last_run": "postclose 2026-12-21",
- "last_run_at": "2026-12-21T15:31:09+05:30",
+ "last_run": "intraday 2026-12-22",
+ "last_run_at": "2026-12-22T14:45:52+05:30",
  "open": [
   {
    "breakout_session": "2026-12-14",
@@ -465,6 +465,17 @@
    "symbol": "INFINIUM",
    "week": "2026-12-07"
   },
+  "IVALUE|2026-12-22": {
+   "bar_time": "2026-12-22T10:50+05:30",
+   "breakout_session": "2026-12-22",
+   "entry_level": 329.0,
+   "exchange_segment": "NSE_EQ",
+   "level_52": 329.0,
+   "price": 334.79,
+   "security_id": "759041",
+   "symbol": "IVALUE",
+   "week": "2026-12-21"
+  },
   "JUBLPHARMA|2026-12-11": {
    "bar_time": "2026-12-11T12:50+05:30",
    "breakout_session": "2026-12-11",
@@ -653,6 +664,11 @@
    "entry_level": 327.7,
    "price": 329.0
   },
+  "IVALUE": {
+   "bar_time": "2026-12-22T10:50+05:30",
+   "entry_level": 329.0,
+   "price": 334.79
+  },
   "JUBLPHARMA": {
    "bar_time": "2026-12-11T12:50+05:30",
    "entry_level": 1091.85,
@@ -711,8 +727,8 @@
  },
  "stage1_scan": {
   "completed_session": "2026-12-21",
-  "intraday_session": "2026-12-21",
-  "last_scanned_at": "2026-12-21T15:31:09+05:30",
+  "intraday_session": "2026-12-22",
+  "last_scanned_at": "2026-12-22T14:45:52+05:30",
   "week": "2026-12-21"
  }
 }
