@@ -1849,6 +1849,78 @@ def run_comparison_matrix(
 # --------------------------------------------------------------------------- #
 #  CLI Entry Point
 # --------------------------------------------------------------------------- #
+def merge_live_state_open_trades(
+    trades: list[PullbackTrade],
+    state_path: str | Path,
+    *,
+    params: PullbackParams,
+    capital: float = DEFAULT_CAPITAL,
+) -> list[PullbackTrade]:
+    """Append open live trades from pullback_entry_state.json as `active` rows.
+
+    Only adds positions whose (symbol, entry_session) is not already present in
+    `trades`, so EOD backtest results are never duplicated or altered.
+    """
+    p = Path(state_path)
+    if not p.is_file():
+        return trades
+    data = json.loads(p.read_text(encoding="utf-8"))
+    open_rows = data.get("open") or []
+    existing = {(t.symbol, t.entry_session) for t in trades}
+    merged = list(trades)
+    for row in open_rows:
+        if row.get("status", "open") != "open":
+            continue
+        sym = str(row.get("symbol") or "").strip().upper()
+        entry_session = str(row.get("entry_session") or "").strip()
+        if not sym or not entry_session or (sym, entry_session) in existing:
+            continue
+        entry = float(row["entry"])
+        stop = float(row.get("cur_stop") or row.get("initial_stop") or entry)
+        initial_stop = float(row.get("initial_stop") or stop)
+        risk_abs = max(entry - initial_stop, 0.0)
+        risk_pct = float(row.get("risk_pct") or ((risk_abs / entry * 100.0) if entry > 0 else 0.0))
+        tp1 = row.get("tp1_price")
+        target = float(tp1) if tp1 is not None else None
+        rr_planned = ((target - entry) / risk_abs) if (target is not None and risk_abs > 0) else None
+        level_26w = float(row.get("level_26w") or entry)
+        level_52w = float(row.get("level_52w") or level_26w)
+        leg1_hit = "yes" if bool(row.get("leg1_hit", False)) else "no"
+        merged.append(
+            PullbackTrade(
+                symbol=sym,
+                breakout_session=str(row.get("breakout_session") or entry_session),
+                entry_session=entry_session,
+                candle_num=int(row.get("candle_num") or 0),
+                peak_offset=0,
+                entry_mode=params.entry_mode,
+                level_26w=level_26w,
+                level_52w=level_52w,
+                entry=entry,
+                stop=stop,
+                target=target,
+                risk_pct=risk_pct,
+                rr_planned=rr_planned,
+                pb_depth_pct=0.0,
+                pb_depth_atr=0.0,
+                pb_vol_ratio=0.0,
+                turn_clv=0.0,
+                brk_rvol=0.0,
+                is_52w=(level_52w > 0 and level_26w >= level_52w * 0.99),
+                status="active",
+                exit_session=None,
+                exit_price=None,
+                exit_reason="active_live",
+                sessions_held=int(row.get("sessions_held") or 0),
+                mfe_pct=float(row.get("mfe_pct") or 0.0),
+                mae_pct=float(row.get("mae_pct") or 0.0),
+                leg1_hit=leg1_hit,
+            )
+        )
+        existing.add((sym, entry_session))
+    return merged
+
+
 def parse_int_tuple(raw: str) -> tuple[int, ...]:
     vals = tuple(int(x.strip()) for x in raw.split(",") if x.strip())
     return vals or (2, 3)
@@ -1925,6 +1997,9 @@ def main(argv: list[str] | None = None) -> int:
                          "(default: pullback_backtest_report.pdf)")
     ap.add_argument("--no-pdf", action="store_true",
                     help="Skip automatic PDF report generation")
+    ap.add_argument("--live-state", default=None,
+                    help="Optional path to pullback_entry_state.json to append open live trades "
+                         "(e.g. APLLTD) as active rows when absent from the EOD backtest")
     ap.add_argument("--config", default=None)
     args = ap.parse_args(argv)
 
@@ -2084,6 +2159,15 @@ def main(argv: list[str] | None = None) -> int:
             )
             if tr is not None:
                 all_trades.append(tr)
+
+    if args.live_state:
+        before = len(all_trades)
+        all_trades = merge_live_state_open_trades(
+            all_trades, args.live_state, params=params, capital=args.capital
+        )
+        added = len(all_trades) - before
+        if added:
+            print(f"Merged {added} live active trade(s) from {args.live_state}")
 
     if explain_syms:
         by_sym = {s: (df, evs) for s, df, evs in loaded}
