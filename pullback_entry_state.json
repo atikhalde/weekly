@@ -181,7 +181,7 @@
   "WOCKPHARMA|2026-12-01": "confirm|WOCKPHARMA|2026-12-04"
  },
  "last_run": "intraday 2026-12-23",
- "last_run_at": "2026-12-23T10:31:09+05:30",
+ "last_run_at": "2026-12-23T14:45:46+05:30",
  "open": [
   {
    "breakout_session": "2026-12-14",
@@ -327,6 +327,17 @@
   "tp1|WOCKPHARMA|2026-12-04": "2026-12-08T12:41:33+05:30"
  },
  "stage1_breakouts": {
+  "AEGISLOG|2026-12-23": {
+   "bar_time": "2026-12-23T10:30+05:30",
+   "breakout_session": "2026-12-23",
+   "entry_level": 1528.7,
+   "exchange_segment": "NSE_EQ",
+   "level_52": 1528.7,
+   "price": 1536.3,
+   "security_id": "40",
+   "symbol": "AEGISLOG",
+   "week": "2026-12-21"
+  },
   "AGIIL|2026-12-15": {
    "bar_time": "2026-12-15T14:15+05:30",
    "breakout_session": "2026-12-15",
@@ -425,6 +436,17 @@
    "security_id": "20160",
    "symbol": "CANTABIL",
    "week": "2026-12-07"
+  },
+  "CHALET|2026-12-23": {
+   "bar_time": "2026-12-23T12:35+05:30",
+   "breakout_session": "2026-12-23",
+   "entry_level": 939.95,
+   "exchange_segment": "NSE_EQ",
+   "level_52": 939.95,
+   "price": 943.0,
+   "security_id": "8546",
+   "symbol": "CHALET",
+   "week": "2026-12-21"
   },
   "FAZE3Q|2026-12-17": {
    "bar_time": "2026-12-17T11:25+05:30",
@@ -604,6 +626,11 @@
   }
  },
  "stage1_locks": {
+  "AEGISLOG": {
+   "bar_time": "2026-12-23T10:30+05:30",
+   "entry_level": 1528.7,
+   "price": 1536.3
+  },
   "AGIIL": {
    "bar_time": "2026-12-15T14:15+05:30",
    "entry_level": 389.1,
@@ -648,6 +675,11 @@
    "bar_time": "2026-12-11T09:50+05:30",
    "entry_level": 282.0,
    "price": 282.85
+  },
+  "CHALET": {
+   "bar_time": "2026-12-23T12:35+05:30",
+   "entry_level": 939.95,
+   "price": 943.0
   },
   "FAZE3Q": {
    "bar_time": "2026-12-17T11:25+05:30",
@@ -732,8 +764,8 @@
  },
  "stage1_scan": {
   "completed_session": "2026-12-22",
-  "intraday_session": "2026-12-22",
-  "last_scanned_at": "2026-12-22T15:45:47+05:30",
+  "intraday_session": "2026-12-23",
+  "last_scanned_at": "2026-12-23T14:45:46+05:30",
   "week": "2026-12-21"
  }
 }
