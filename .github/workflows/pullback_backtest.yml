@@ -103,6 +103,7 @@ jobs:
             --compare-matrix
             --csv-out pullback_backtest_trades.csv
             --pdf-out pullback_backtest_report.pdf
+            --live-state pullback_entry_state.json
             --show-trades 20
           )
           if [[ -n "$PB_END" ]]; then
