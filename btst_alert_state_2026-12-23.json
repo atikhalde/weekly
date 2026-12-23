@@ -1,0 +1,57 @@
+{
+  "date": "2026-12-23",
+  "scan_time": "15:15",
+  "generated_at_ist": "2026-12-23T15:15:39",
+  "too_late": false,
+  "too_early": false,
+  "top3_actionable": [
+    {
+      "symbol": "URBANCO",
+      "badge": "\ud83d\udd2d Anticipate",
+      "tier": "PRE 7/8",
+      "arm": "ant_below",
+      "pre": 7,
+      "price": 206.9499969482422,
+      "qty": 483,
+      "invest": 99956.84852600098,
+      "day_ret": 4.504367128177678,
+      "rvol": 0.8339653820900169,
+      "close_pos": 0.9212354823274718,
+      "gap_pct": 0.3610977424264943,
+      "prime": "\u2b50 Prime #1"
+    },
+    {
+      "symbol": "FLUOROCHEM",
+      "badge": "\ud83d\udd2d Anticipate",
+      "tier": "PRE 6/8",
+      "arm": "ant_below",
+      "pre": 6,
+      "price": 5615.7001953125,
+      "qty": 17,
+      "invest": 95466.9033203125,
+      "day_ret": 2.094358609444602,
+      "rvol": 0.9679334036151234,
+      "close_pos": 0.9019217785493828,
+      "gap_pct": 2.335648777173913,
+      "prime": "\u2b50 Prime #1"
+    },
+    {
+      "symbol": "ONEPOINT",
+      "badge": "\ud83d\udd2d Anticipate",
+      "tier": "PRE 6/8",
+      "arm": "ant_below",
+      "pre": 6,
+      "price": 96.02999877929688,
+      "qty": 1041,
+      "invest": 99967.22872924805,
+      "day_ret": 5.4579413067797455,
+      "rvol": 0.8913787052059893,
+      "close_pos": 0.947949270574984,
+      "gap_pct": 0.47673240196575717,
+      "prime": "\u2b50 Prime #1"
+    }
+  ],
+  "next_anticipated": [],
+  "excluded_locked": [],
+  "enterable": true
+}
