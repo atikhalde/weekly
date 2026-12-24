@@ -103,6 +103,7 @@
   "BANKBARODA|2026-12-07": "expired|BANKBARODA|2026-12-07",
   "BANKINDIA|2026-11-11": "expired|BANKINDIA|2026-11-11",
   "BBOX|2026-12-08": "expired|BBOX|2026-12-08",
+  "BELRISE|2026-12-21": "expired|BELRISE|2026-12-21",
   "BOROLTD|2026-11-16": "expired|BOROLTD|2026-11-16",
   "BSE|2026-12-18": "expired|BSE|2026-12-18",
   "CANTABIL|2026-12-11": "expired|CANTABIL|2026-12-11",
@@ -183,8 +184,8 @@
   "WINDMACHIN|2026-11-23": "expired|WINDMACHIN|2026-11-23",
   "WOCKPHARMA|2026-12-01": "confirm|WOCKPHARMA|2026-12-04"
  },
- "last_run": "intraday 2026-12-24",
- "last_run_at": "2026-12-24T14:45:58+05:30",
+ "last_run": "postclose 2026-12-24",
+ "last_run_at": "2026-12-24T15:31:41+05:30",
  "open": [
   {
    "breakout_session": "2026-12-14",
@@ -195,10 +196,10 @@
    "entry": 1121.5,
    "entry_session": "2026-12-17",
    "exchange_segment": "NSE_EQ",
-   "highest_high": 1201.9,
+   "highest_high": 1205.0,
    "initial_stop": 1065.0724,
    "invested": 24673.0,
-   "last_checked": "2026-12-23",
+   "last_checked": "2026-12-24",
    "leg1_hit": true,
    "leg1_notified": true,
    "leg1_price": 1200.4986,
@@ -207,7 +208,7 @@
    "level_26w": 1075.0,
    "level_52w": 1075.0,
    "mae_pct": -0.8917,
-   "mfe_pct": 7.169,
+   "mfe_pct": 7.4454,
    "min_pb_low": 1078.1,
    "post_scale_stop_r": -0.5,
    "qty": 22,
@@ -217,7 +218,7 @@
    "scale_out_r": 1.4,
    "scale_out_weight": 0.35,
    "security_id": "25328",
-   "sessions_held": 4,
+   "sessions_held": 5,
    "status": "open",
    "symbol": "APLLTD",
    "tp1_price": 1200.4987
@@ -248,6 +249,7 @@
   "expired|BANKBARODA|2026-12-07": "2026-12-10T15:31:35+05:30",
   "expired|BANKINDIA|2026-11-11": "2026-12-08T02:32:18+05:30",
   "expired|BBOX|2026-12-08": "2026-12-11T15:31:37+05:30",
+  "expired|BELRISE|2026-12-21": "2026-12-24T15:31:41+05:30",
   "expired|BOROLTD|2026-11-16": "2026-12-08T02:32:18+05:30",
   "expired|BSE|2026-12-18": "2026-12-23T15:45:43+05:30",
   "expired|CANTABIL|2026-12-11": "2026-12-16T15:45:36+05:30",
@@ -770,9 +772,9 @@
   }
  },
  "stage1_scan": {
-  "completed_session": "2026-12-23",
+  "completed_session": "2026-12-24",
   "intraday_session": "2026-12-24",
-  "last_scanned_at": "2026-12-24T14:45:58+05:30",
+  "last_scanned_at": "2026-12-24T15:31:41+05:30",
   "week": "2026-12-21"
  }
 }
