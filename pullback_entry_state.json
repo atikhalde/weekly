@@ -184,8 +184,8 @@
   "WINDMACHIN|2026-11-23": "expired|WINDMACHIN|2026-11-23",
   "WOCKPHARMA|2026-12-01": "confirm|WOCKPHARMA|2026-12-04"
  },
- "last_run": "intraday 2026-12-28",
- "last_run_at": "2026-12-28T14:45:48+05:30",
+ "last_run": "postclose 2026-12-25",
+ "last_run_at": "2026-12-28T15:01:08+05:30",
  "open": [
   {
    "breakout_session": "2026-12-14",
