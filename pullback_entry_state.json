@@ -136,6 +136,7 @@
   "INDIANB|2026-11-09": "expired|INDIANB|2026-11-09",
   "INDIGO|2026-11-11": "expired|INDIGO|2026-11-11",
   "INFINIUM|2026-12-08": "expired|INFINIUM|2026-12-08",
+  "IVALUE|2026-12-22": "expired|IVALUE|2026-12-22",
   "JLHL|2026-11-27": "expired|JLHL|2026-11-27",
   "JUBLPHARMA|2026-12-11": "expired|JUBLPHARMA|2026-12-11",
   "KALYANKJIL|2026-11-11": "expired|KALYANKJIL|2026-11-11",
@@ -184,8 +185,8 @@
   "WINDMACHIN|2026-11-23": "expired|WINDMACHIN|2026-11-23",
   "WOCKPHARMA|2026-12-01": "confirm|WOCKPHARMA|2026-12-04"
  },
- "last_run": "postclose 2026-12-25",
- "last_run_at": "2026-12-28T15:01:08+05:30",
+ "last_run": "postclose 2026-12-28",
+ "last_run_at": "2026-12-28T15:31:00+05:30",
  "open": [
   {
    "breakout_session": "2026-12-14",
@@ -199,7 +200,7 @@
    "highest_high": 1205.0,
    "initial_stop": 1065.0724,
    "invested": 24673.0,
-   "last_checked": "2026-12-24",
+   "last_checked": "2026-12-28",
    "leg1_hit": true,
    "leg1_notified": true,
    "leg1_price": 1200.4986,
@@ -218,7 +219,7 @@
    "scale_out_r": 1.4,
    "scale_out_weight": 0.35,
    "security_id": "25328",
-   "sessions_held": 5,
+   "sessions_held": 6,
    "status": "open",
    "symbol": "APLLTD",
    "tp1_price": 1200.4987
@@ -282,6 +283,7 @@
   "expired|INDIANB|2026-11-09": "2026-12-08T02:32:18+05:30",
   "expired|INDIGO|2026-11-11": "2026-12-08T02:32:18+05:30",
   "expired|INFINIUM|2026-12-08": "2026-12-11T15:31:37+05:30",
+  "expired|IVALUE|2026-12-22": "2026-12-28T15:31:00+05:30",
   "expired|JLHL|2026-11-27": "2026-12-08T02:32:18+05:30",
   "expired|JUBLPHARMA|2026-12-11": "2026-12-16T15:45:36+05:30",
   "expired|KALYANKJIL|2026-11-11": "2026-12-08T02:32:18+05:30",
@@ -772,9 +774,9 @@
   }
  },
  "stage1_scan": {
-  "completed_session": "2026-12-25",
+  "completed_session": "2026-12-28",
   "intraday_session": "2026-12-28",
-  "last_scanned_at": "2026-12-28T14:45:48+05:30",
+  "last_scanned_at": "2026-12-28T15:31:00+05:30",
   "week": "2026-12-28"
  }
 }
