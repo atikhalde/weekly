@@ -185,8 +185,8 @@
   "WINDMACHIN|2026-11-23": "expired|WINDMACHIN|2026-11-23",
   "WOCKPHARMA|2026-12-01": "confirm|WOCKPHARMA|2026-12-04"
  },
- "last_run": "postclose 2026-12-28",
- "last_run_at": "2026-12-28T15:31:00+05:30",
+ "last_run": "intraday 2026-12-29",
+ "last_run_at": "2026-12-29T14:45:45+05:30",
  "open": [
   {
    "breakout_session": "2026-12-14",
@@ -403,6 +403,17 @@
    "security_id": "1508",
    "symbol": "ASTERDM",
    "week": "2026-12-14"
+  },
+  "BAJAJHCARE|2026-12-29": {
+   "bar_time": "2026-12-29T09:25+05:30",
+   "breakout_session": "2026-12-29",
+   "entry_level": 498.0,
+   "exchange_segment": "NSE_EQ",
+   "level_52": 498.0,
+   "price": 500.65,
+   "security_id": "6863",
+   "symbol": "BAJAJHCARE",
+   "week": "2026-12-28"
   },
   "BBOX|2026-12-08": {
    "bar_time": "2026-12-08T13:20+05:30",
@@ -667,6 +678,11 @@
    "entry_level": 891.3,
    "price": 893.4
   },
+  "BAJAJHCARE": {
+   "bar_time": "2026-12-29T09:25+05:30",
+   "entry_level": 498.0,
+   "price": 500.65
+  },
   "BBOX": {
    "bar_time": "2026-12-08T13:20+05:30",
    "entry_level": 1085.0,
@@ -775,8 +791,8 @@
  },
  "stage1_scan": {
   "completed_session": "2026-12-28",
-  "intraday_session": "2026-12-28",
-  "last_scanned_at": "2026-12-28T15:31:00+05:30",
+  "intraday_session": "2026-12-29",
+  "last_scanned_at": "2026-12-29T14:45:45+05:30",
   "week": "2026-12-28"
  }
 }
