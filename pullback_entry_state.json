@@ -187,8 +187,8 @@
   "WINDMACHIN|2026-11-23": "expired|WINDMACHIN|2026-11-23",
   "WOCKPHARMA|2026-12-01": "confirm|WOCKPHARMA|2026-12-04"
  },
- "last_run": "intraday 2026-12-30",
- "last_run_at": "2026-12-30T14:45:46+05:30",
+ "last_run": "postclose 2026-12-30",
+ "last_run_at": "2026-12-30T15:31:10+05:30",
  "open": [
   {
    "breakout_session": "2026-12-14",
@@ -202,7 +202,7 @@
    "highest_high": 1205.0,
    "initial_stop": 1065.0724,
    "invested": 24673.0,
-   "last_checked": "2026-12-29",
+   "last_checked": "2026-12-30",
    "leg1_hit": true,
    "leg1_notified": true,
    "leg1_price": 1200.4986,
@@ -221,7 +221,7 @@
    "scale_out_r": 1.4,
    "scale_out_weight": 0.35,
    "security_id": "25328",
-   "sessions_held": 7,
+   "sessions_held": 8,
    "status": "open",
    "symbol": "APLLTD",
    "tp1_price": 1200.4987
@@ -474,6 +474,17 @@
    "symbol": "CHALET",
    "week": "2026-12-21"
   },
+  "CPPLUS|2026-12-30": {
+   "bar_time": "2026-12-30T15:00+05:30",
+   "breakout_session": "2026-12-30",
+   "entry_level": 4681.7998,
+   "exchange_segment": "NSE_EQ",
+   "level_52": 4681.7998,
+   "price": 4699.7998,
+   "security_id": "758858",
+   "symbol": "CPPLUS",
+   "week": "2026-12-28"
+  },
   "FAZE3Q|2026-12-17": {
    "bar_time": "2026-12-17T11:25+05:30",
    "breakout_session": "2026-12-17",
@@ -712,6 +723,11 @@
    "entry_level": 939.95,
    "price": 943.0
   },
+  "CPPLUS": {
+   "bar_time": "2026-12-30T15:00+05:30",
+   "entry_level": 4681.7998,
+   "price": 4699.7998
+  },
   "FAZE3Q": {
    "bar_time": "2026-12-17T11:25+05:30",
    "entry_level": 700.0,
@@ -794,9 +810,9 @@
   }
  },
  "stage1_scan": {
-  "completed_session": "2026-12-29",
+  "completed_session": "2026-12-30",
   "intraday_session": "2026-12-30",
-  "last_scanned_at": "2026-12-30T14:45:46+05:30",
+  "last_scanned_at": "2026-12-30T15:31:10+05:30",
   "week": "2026-12-28"
  }
 }
