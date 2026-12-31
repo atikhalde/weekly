@@ -187,8 +187,8 @@
   "WINDMACHIN|2026-11-23": "expired|WINDMACHIN|2026-11-23",
   "WOCKPHARMA|2026-12-01": "confirm|WOCKPHARMA|2026-12-04"
  },
- "last_run": "intraday 2026-12-31",
- "last_run_at": "2026-12-31T14:46:01+05:30",
+ "last_run": "postclose 2026-12-31",
+ "last_run_at": "2026-12-31T15:31:30+05:30",
  "open": [
   {
    "breakout_session": "2026-12-14",
@@ -202,7 +202,7 @@
    "highest_high": 1205.0,
    "initial_stop": 1065.0724,
    "invested": 24673.0,
-   "last_checked": "2026-12-30",
+   "last_checked": "2026-12-31",
    "leg1_hit": true,
    "leg1_notified": true,
    "leg1_price": 1200.4986,
@@ -210,7 +210,7 @@
    "leg1_session": "2026-12-23",
    "level_26w": 1075.0,
    "level_52w": 1075.0,
-   "mae_pct": -0.8917,
+   "mae_pct": -0.9006,
    "mfe_pct": 7.4454,
    "min_pb_low": 1078.1,
    "post_scale_stop_r": -0.5,
@@ -221,7 +221,7 @@
    "scale_out_r": 1.4,
    "scale_out_weight": 0.35,
    "security_id": "25328",
-   "sessions_held": 8,
+   "sessions_held": 9,
    "status": "open",
    "symbol": "APLLTD",
    "tp1_price": 1200.4987
@@ -573,6 +573,17 @@
    "symbol": "LT",
    "week": "2026-12-14"
   },
+  "MEESHO|2026-12-31": {
+   "bar_time": "2026-12-31T15:15+05:30",
+   "breakout_session": "2026-12-31",
+   "entry_level": 278.45,
+   "exchange_segment": "NSE_EQ",
+   "level_52": 278.45,
+   "price": 279.6,
+   "security_id": "760229",
+   "symbol": "MEESHO",
+   "week": "2026-12-28"
+  },
   "MINDACORP|2026-12-14": {
    "bar_time": "2026-12-14T10:10+05:30",
    "breakout_session": "2026-12-14",
@@ -768,6 +779,11 @@
    "entry_level": 4272.2998,
    "price": 4304.8999
   },
+  "MEESHO": {
+   "bar_time": "2026-12-31T15:15+05:30",
+   "entry_level": 278.45,
+   "price": 279.6
+  },
   "MINDACORP": {
    "bar_time": "2026-12-14T10:10+05:30",
    "entry_level": 769.0,
@@ -810,9 +826,9 @@
   }
  },
  "stage1_scan": {
-  "completed_session": "2026-12-30",
+  "completed_session": "2026-12-31",
   "intraday_session": "2026-12-31",
-  "last_scanned_at": "2026-12-31T14:46:01+05:30",
+  "last_scanned_at": "2026-12-31T15:31:30+05:30",
   "week": "2026-12-28"
  }
 }
