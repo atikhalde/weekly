@@ -99,6 +99,7 @@
   "ATHERENERG|2026-12-08": "expired|ATHERENERG|2026-12-08",
   "AXISBANK|2026-11-20": "expired|AXISBANK|2026-11-20",
   "BAFNAPH|2026-11-11": "expired|BAFNAPH|2026-11-11",
+  "BAJAJHCARE|2026-12-29": "expired|BAJAJHCARE|2026-12-29",
   "BAJAJHLDNG|2026-11-30": "expired|BAJAJHLDNG|2026-11-30",
   "BANCOINDIA|2026-11-17": "expired|BANCOINDIA|2026-11-17",
   "BANKBARODA|2026-12-07": "expired|BANKBARODA|2026-12-07",
@@ -187,8 +188,8 @@
   "WINDMACHIN|2026-11-23": "expired|WINDMACHIN|2026-11-23",
   "WOCKPHARMA|2026-12-01": "confirm|WOCKPHARMA|2026-12-04"
  },
- "last_run": "intraday 2027-01-01",
- "last_run_at": "2027-01-01T15:30:50+05:30",
+ "last_run": "postclose 2027-01-01",
+ "last_run_at": "2027-01-01T15:31:56+05:30",
  "open": [
   {
    "breakout_session": "2026-12-14",
@@ -202,7 +203,7 @@
    "highest_high": 1205.0,
    "initial_stop": 1065.0724,
    "invested": 24673.0,
-   "last_checked": "2026-12-31",
+   "last_checked": "2027-01-01",
    "leg1_hit": true,
    "leg1_notified": true,
    "leg1_price": 1200.4986,
@@ -221,7 +222,7 @@
    "scale_out_r": 1.4,
    "scale_out_weight": 0.35,
    "security_id": "25328",
-   "sessions_held": 9,
+   "sessions_held": 10,
    "status": "open",
    "symbol": "APLLTD",
    "tp1_price": 1200.4987
@@ -248,6 +249,7 @@
   "expired|ATHERENERG|2026-12-08": "2026-12-11T15:31:37+05:30",
   "expired|AXISBANK|2026-11-20": "2026-12-08T02:32:18+05:30",
   "expired|BAFNAPH|2026-11-11": "2026-12-08T02:32:18+05:30",
+  "expired|BAJAJHCARE|2026-12-29": "2027-01-01T15:31:56+05:30",
   "expired|BAJAJHLDNG|2026-11-30": "2026-12-08T02:32:18+05:30",
   "expired|BANCOINDIA|2026-11-17": "2026-12-08T02:32:18+05:30",
   "expired|BANKBARODA|2026-12-07": "2026-12-10T15:31:35+05:30",
@@ -826,9 +828,9 @@
   }
  },
  "stage1_scan": {
-  "completed_session": "2026-12-31",
+  "completed_session": "2027-01-01",
   "intraday_session": "2027-01-01",
-  "last_scanned_at": "2027-01-01T15:30:50+05:30",
+  "last_scanned_at": "2027-01-01T15:31:56+05:30",
   "week": "2026-12-28"
  }
 }
